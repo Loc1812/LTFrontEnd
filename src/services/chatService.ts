@@ -16,6 +16,28 @@ function isObject(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
 }
 
+const EMOJI_PREFIX = "__FE_EMOJI_V1__";
+
+function encodeMessageContent(content: string): string {
+    const hasEmoji = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(content);
+    if (!hasEmoji) return content;
+    return EMOJI_PREFIX + encodeURIComponent(content);
+}
+
+function decodeMessageContent(content: string): string {
+    if (!content.startsWith(EMOJI_PREFIX)) {
+        return content;
+    }
+
+    try {
+        return decodeURIComponent(
+            content.substring(EMOJI_PREFIX.length)
+        );
+    } catch {
+        return content;
+    }
+}
+
 function mapMessage(data: unknown): ChatMessage {
     if (
         !isObject(data) ||
@@ -31,7 +53,7 @@ function mapMessage(data: unknown): ChatMessage {
         id: typeof data.id === "number" ? data.id : undefined,
         sender: data.name,
         receiver: data.to,
-        content: data.mes,
+        content: decodeMessageContent(data.mes),
         time: typeof data.createAt === "string"
             ? data.createAt
             : undefined,
@@ -135,7 +157,7 @@ class ChatService {
         websocketService.send("SEND_CHAT", {
             type: "people",
             to,
-            mes
+            mes: encodeMessageContent(mes)
         });
     }
 
