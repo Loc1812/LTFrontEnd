@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import "../../pages/setting.css";
+import {useAppearance, type FontSize, type FontFamily} from "../../context/AppearanceContext";
 interface Props {
     onClose: () => void;
 }
 function SettingDialog({ onClose }: Props) {
     const { t, i18n } = useTranslation();
+    const {fontSize, fontFamily, setFontSize, setFontFamily} = useAppearance();
     const [selectedSetting, setSelectedSetting] = useState("general");
     const [language, setLanguage] = useState(
         localStorage.getItem("language") || i18n.resolvedLanguage || "vi"
@@ -49,6 +51,34 @@ function SettingDialog({ onClose }: Props) {
                         <h3>{t(selectedSetting)}</h3>
                         {selectedSetting === "general" && (
                             <div className="setting_section">
+                                <div className="setting_item">
+                                    <div className="setting_item_info">
+                                        <h5>Cỡ chữ</h5>
+                                        <p>Thay đổi kích thước chữ trong toàn bộ ứng dụng</p>
+                                    </div>
+
+                                    <select className="form-select setting_part" value={fontSize} onChange={(event) => setFontSize(event.target.value as FontSize)}>
+                                        <option value="12px">12px</option>
+                                        <option value="14px">14px</option>
+                                        <option value="16px">16px</option>
+                                        <option value="18px">18px</option>
+                                        <option value="20px">20px</option>
+                                    </select>
+                                </div>
+
+                                <div className="setting_item">
+                                    <div className="setting_item_info">
+                                        <h5>Kiểu chữ</h5>
+                                        <p>Thay đổi phông chữ trong toàn bộ ứng dụng</p>
+                                    </div>
+
+                                    <select className="form-select setting_part" value={fontFamily} onChange={(event) => setFontFamily(event.target.value as FontFamily)}>
+                                        <option value="Arial">Arial</option>
+                                        <option value="Roboto">Roboto</option>
+                                        <option value="Times New Roman">Times New Roman</option>
+                                        <option value="Georgia">Georgia</option>
+                                    </select>
+                                </div>
                                 <div className="setting_item">
                                     <div className="setting_item_info">
                                         <h5>{t("language")}</h5>

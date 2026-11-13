@@ -5,6 +5,15 @@
   text-align: left;
 }
 
+html {
+  font-size: var(--app-font-size, 14px);
+  font-family: var(--app-font-family, Arial), sans-serif;
+}
+
+body, button, input, select, textarea {
+  font-family: inherit;
+}
+
 .chat-layout {
   position: relative;
   display: flex;
