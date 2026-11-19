@@ -25,6 +25,7 @@ import FileMessage from "./FileMessage";
 import { encodeFileMessage, MAX_FILE_SIZE_MB, parseFileMessage, validateFile } from "../../services/fileMessage";
 import { isSupabaseConfigured, uploadChatFile } from "../../services/supabase";
 import { useTranslation } from "react-i18next";
+import EmojiPicker, {type EmojiClickData} from "emoji-picker-react";
 interface SpeechRecognitionResultItem {
     transcript: string;
 }
@@ -108,6 +109,8 @@ function ChatPanel() {
         chat: null,
         count: 0
     });
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+    const handleSelectEmoji = (emojiData: EmojiClickData) => setMessageInput(prev => prev + emojiData.emoji);
 
     useLayoutEffect(() => {
         const chatId = currentChat ? chatKey(currentChatType, currentChat) : null;
@@ -813,6 +816,8 @@ function ChatPanel() {
             )}
             {currentChat && (
                 <div className="message-input-area">
+                    {showEmojiPicker && (
+                        <EmojiPicker onEmojiClick={handleSelectEmoji} height={350} width={300}/>)}
                     {replyingTo && (
                         <div className="reply-preview">
                             <div>
@@ -829,6 +834,9 @@ function ChatPanel() {
                     <form className="message-input-form" onSubmit={handleSendMessage}>
                         <button type="button" className={`open-func ${showAttachmentDialog ? "active" : ""}`} onClick={handleOpenFunc} aria-label="Mở tiện ích" aria-expanded={showAttachmentDialog}>
                             <i className="fa-solid fa-plus"></i>
+                        </button>
+                        <button type="button" onClick={() => setShowEmojiPicker(prev => !prev)} aria-label="Mở Emoji">
+                            <i className="fa-regular fa-face-smile"></i>
                         </button>
                         <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>
                         <input ref={fileInputRef} type="file" hidden onChange={handleFileSelected}/>
