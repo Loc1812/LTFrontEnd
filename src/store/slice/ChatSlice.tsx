@@ -18,6 +18,7 @@ interface ChatState {
     messagesByChat: Record<string, ChatMessage[]>;
     pendingByChat: Record<string, ChatMessage[]>;
     currentChat: string | null;
+    currentChatType: ChatKind;
     loading: boolean;
     conversations: Conversation[];
 }
@@ -26,6 +27,7 @@ const initialState: ChatState = {
     messagesByChat: {},
     pendingByChat: {},
     currentChat: null,
+    currentChatType: "people",
     loading: false,
     conversations: []
 };
@@ -84,6 +86,9 @@ const chatSlice = createSlice({
         setCurrentChat: (state, action: PayloadAction<string | null>) => {
             state.currentChat = action.payload;
         },
+        setCurrentChatType: (state, action: PayloadAction<ChatKind>) => {
+            state.currentChatType = action.payload;
+        },
         setLoading: (state, action: PayloadAction<boolean>) => {
             state.loading = action.payload;
         },
@@ -115,6 +120,7 @@ export const {
     appendChatMessage,
     clearAllMessages,
     setCurrentChat,
+    setCurrentChatType,
     setLoading,
     mergeConversations,
     upsertConversation

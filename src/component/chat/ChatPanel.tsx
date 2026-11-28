@@ -8,6 +8,7 @@ import {
     chatKey,
     setChatHistory,
     setCurrentChat,
+    setCurrentChatType,
     setLoading,
     upsertConversation,
     type ChatMessage
@@ -52,9 +53,8 @@ function ChatPanel() {
     const dispatch = useDispatch();
     const username = useSelector((state: RootState) => state.auth.username);
     const currentChat = useSelector((state: RootState) => state.chat.currentChat);
-    const storedMessages = useSelector((state: RootState) =>
-        currentChat ? state.chat.messagesByChat[chatKey("people", currentChat)] : undefined
-    );
+    const currentChatType = useSelector((state: RootState) => state.chat.currentChatType);
+    const storedMessages = useSelector((state: RootState) => currentChat ? state.chat.messagesByChat[chatKey(currentChatType, currentChat)] : undefined);
     const messages = storedMessages ?? EMPTY_MESSAGES;
     const loading = useSelector((state: RootState) => state.chat.loading);
     const { t } = useTranslation();
@@ -78,8 +78,9 @@ function ChatPanel() {
     });
 
     useLayoutEffect(() => {
+        const chatId = currentChat ? chatKey(currentChatType, currentChat) : null;
         const last = lastScrollRef.current;
-        const jump = last.chat !== currentChat || last.count === 0;
+        const jump = last.chat !== chatId || last.count === 0;
 
         messagesEndRef.current?.scrollIntoView({
             behavior: jump ? "auto" : "smooth",
@@ -87,14 +88,14 @@ function ChatPanel() {
         });
 
         lastScrollRef.current = {
-            chat: currentChat,
+            chat: chatId,
             count: messages.length
         };
-    }, [messages, currentChat]);
+    }, [messages, currentChat, currentChatType]);
 
     useEffect(() => {
         setIsOnline(null);
-        if (!username || !currentChat) return;
+        if (!username || !currentChat || currentChatType !== "people") return;
         let active = true;
         let isChecking = false;
 
@@ -126,7 +127,7 @@ function ChatPanel() {
             active = false;
             window.clearInterval(interval);
         };
-    }, [username, currentChat]);
+    }, [username, currentChat, currentChatType]);
 
     const handleSelectReceiver = async (
         event: FormEvent<HTMLFormElement>
@@ -161,6 +162,7 @@ function ChatPanel() {
             }
 
             const key = chatKey("people", target);
+            dispatch(setCurrentChatType("people"));
             dispatch(setCurrentChat(target));
             dispatch(setLoading(true));
             dispatch(beginChatHistoryLoad(key));
@@ -347,7 +349,7 @@ function ChatPanel() {
                 <div>
                     <h3>{currentChat || t("nonSelect")}</h3>
 
-                    {currentChat && (
+                    {currentChat && currentChatType === "people" && (
                         <span className={`online-status ${
                             isOnline === true
                                 ? "online"
@@ -392,7 +394,7 @@ function ChatPanel() {
                 <div ref={messagesEndRef} />
             </section>
 
-            {currentChat && (
+            {currentChat && currentChatType === "people" && (
                 <form className="message-input-form" onSubmit={handleSendMessage}>
                     <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>
                     <button type="button" className="voice-button" title="Ghi âm tin nhắn" aria-label="Ghi âm tin nhắn" onClick={handleOpenVoiceDialog} disabled={sending}>
