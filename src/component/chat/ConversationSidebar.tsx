@@ -16,6 +16,7 @@ import {
     mergeConversations,
     setChatHistory,
     setCurrentChat,
+    setCurrentChatType,
     setLoading,
     upsertConversation
 } from "../../store/slice/ChatSlice";
@@ -176,6 +177,7 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
         const seq = ++selectSeq.current;
 
         setSearchError("");
+        dispatch(setCurrentChatType("people"));
         dispatch(setCurrentChat(target));
         if (stored) {
             dispatch(setLoading(false));
@@ -210,8 +212,13 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
     }, [username, reLoginCode, dispatch, store]);
 
     const handleSelectConversation = async (conversation: typeof conversations[number]) => {
-        if (conversation.type !== "people") return;
-        await openPeopleChat(conversation.name);
+        if (conversation.type === "people") {
+            await openPeopleChat(conversation.name);
+            return;
+        }
+        dispatch(setCurrentChatType("room"));
+        dispatch(setCurrentChat(conversation.name));
+        dispatch(setLoading(false));
     };
 
     const handleRoomCreated = (roomName: string) => {
