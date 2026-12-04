@@ -205,28 +205,35 @@ function ChatPanel() {
             setSending(true);
             setError("");
 
-            chatService.sendPeopleMessage(currentChat, content);
+            const isRoom = currentChatType === "room";
+            const now = new Date();
+
+            if (isRoom) {
+                chatService.sendRoomMessage(currentChat, content);
+            } else {
+                chatService.sendPeopleMessage(currentChat, content);
+            }
 
             dispatch(appendChatMessage({
-                key: chatKey("people", currentChat),
+                key: chatKey(currentChatType, currentChat),
                 message: {
                     id: `local-${Date.now()}`,
                     sender: username,
                     receiver: currentChat,
                     content,
-                    time: new Date().toLocaleTimeString("vi-VN", {
+                    time: now.toLocaleTimeString("vi-VN", {
                         hour: "2-digit",
                         minute: "2-digit"
                     }),
-                    type: 0
+                    type: isRoom ? 1 : 0
                 }
             }));
 
             dispatch(upsertConversation({
-                id: `people-${currentChat}`,
+                id: `${currentChatType}-${currentChat}`,
                 name: currentChat,
-                type: "people",
-                lastMessageAt: new Date().toISOString()
+                type: currentChatType,
+                lastMessageAt: now.toISOString()
             }));
 
             setMessageInput("");
@@ -241,6 +248,7 @@ function ChatPanel() {
             setSending(false);
         }
     };
+
     const handleOpenVoiceDialog = () => {
         setVoiceText("");
         setVoiceInterim("");
@@ -349,7 +357,7 @@ function ChatPanel() {
                 <div>
                     <h3>{currentChat || t("nonSelect")}</h3>
 
-                    {currentChat && currentChatType === "people" && (
+                    {currentChat && (
                         <span className={`online-status ${
                             isOnline === true
                                 ? "online"
@@ -394,7 +402,7 @@ function ChatPanel() {
                 <div ref={messagesEndRef} />
             </section>
 
-            {currentChat && currentChatType === "people" && (
+            {currentChat && (
                 <form className="message-input-form" onSubmit={handleSendMessage}>
                     <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>
                     <button type="button" className="voice-button" title="Ghi âm tin nhắn" aria-label="Ghi âm tin nhắn" onClick={handleOpenVoiceDialog} disabled={sending}>

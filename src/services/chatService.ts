@@ -128,6 +128,39 @@ class ChatService {
         });
     }
 
+    async getRoomChatMessages(
+        name: string,
+        page: number = 1
+    ): Promise<ChatMessage[]> {
+        const data = await this.request("GET_ROOM_CHAT_MES", {
+            name,
+            page
+        });
+
+        if (!Array.isArray(data)) {
+            throw new Error(i18n.t("errInvalidChatHistory"));
+        }
+
+        const messages = data.map(mapMessage);
+        return messages.sort(
+            (a, b) =>
+                getMessageTimestamp(a.time) -
+                getMessageTimestamp(b.time)
+        );
+    }
+
+    sendRoomMessage(to: string, mes: string): void {
+        if (!to.trim() || !mes.trim()) {
+            throw new Error(i18n.t("errRecipientAndMessageRequired"));
+        }
+
+        websocketService.send("SEND_CHAT", {
+            type: "room",
+            to,
+            mes
+        });
+    }
+
     subscribeMessages(
         callback: (message: ChatMessage) => void
     ): () => void {

@@ -73,10 +73,12 @@ const chatSlice = createSlice({
         },
         appendChatMessage: (state, action: PayloadAction<{ key: string; message: ChatMessage }>) => {
             const { key, message } = action.payload;
-            if (state.messagesByChat[key] !== undefined) {
-                state.messagesByChat[key].push(message);
-            } else if (state.pendingByChat[key] !== undefined) {
+            if (state.pendingByChat[key] !== undefined) {
                 state.pendingByChat[key].push(message);
+            } else if (state.messagesByChat[key] !== undefined) {
+                state.messagesByChat[key].push(message);
+            } else {
+                state.messagesByChat[key] = [message];
             }
         },
         clearAllMessages: (state) => {

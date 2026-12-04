@@ -117,30 +117,50 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
     useEffect(() => {
         if (!username) return;
         return chatService.subscribeMessages((message) => {
-            console.log("[chat-debug] sidebar nhận SEND_CHAT:", message, "| username hiện tại:", username);
             const now = new Date().toISOString();
-            const fromPerson = () => dispatch(upsertConversation({
-                id: `people-${message.sender}`,
-                name: message.sender,
-                type: "people",
-                lastMessageAt: now
-            }));
 
-            if (message.receiver === username && message.sender !== username) {
-                dispatch(appendChatMessage({key: chatKey("people", message.sender), message}));
-                fromPerson();
-            } else if (message.type === 1) {
+            if (message.type === 1) {
+                const roomName = message.receiver;
+                if (message.sender !== username) {
+                    dispatch(appendChatMessage({
+                        key: chatKey("room", roomName),
+                        message
+                    }));
+                }
                 dispatch(upsertConversation({
-                    id: `room-${message.receiver}`,
-                    name: message.receiver,
+                    id: `room-${roomName}`,
+                    name: roomName,
                     type: "room",
                     lastMessageAt: now
                 }));
+                return;
+            }
+
+            if (
+                message.receiver === username &&
+                message.sender !== username
+            ) {
+                dispatch(appendChatMessage({
+                    key: chatKey("people", message.sender),
+                    message
+                }));
+                dispatch(upsertConversation({
+                    id: `people-${message.sender}`,
+                    name: message.sender,
+                    type: "people",
+                    lastMessageAt: now
+                }));
             } else if (message.sender !== username) {
-                fromPerson();
+                dispatch(upsertConversation({
+                    id: `people-${message.sender}`,
+                    name: message.sender,
+                    type: "people",
+                    lastMessageAt: now
+                }));
             }
         });
     }, [username, dispatch]);
+
     const loadPeopleHistory = (target: string): Promise<void> => {
         const key = chatKey("people", target);
         const running = historyRequests.current.get(key);
@@ -162,6 +182,41 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
             })
             .finally(() => {
                 if (historyRequests.current.get(key) === request) historyRequests.current.delete(key);
+            });
+        historyRequests.current.set(key, request);
+        historyQueue.current = request.catch(() => undefined);
+        return request;
+    };
+
+    const loadRoomHistory = (target: string): Promise<void> => {
+        const key = chatKey("room", target);
+        const running = historyRequests.current.get(key);
+        if (running) return running;
+
+        const epoch = historyEpoch.current;
+        dispatch(beginChatHistoryLoad(key));
+        const request: Promise<void> = historyQueue.current
+            .then(() => chatService.getRoomChatMessages(target, 1))
+            .then((history) => {
+                if (!history.every(
+                    (item) => item.type === 1 && item.receiver === target
+                )) {
+                    throw new Error("Phản hồi lịch sử phòng không hợp lệ.");
+                }
+                if (epoch === historyEpoch.current) {
+                    dispatch(setChatHistory({ key, messages: history }));
+                }
+            })
+            .catch((err) => {
+                if (epoch === historyEpoch.current) {
+                    dispatch(cancelChatHistoryLoad(key));
+                }
+                throw err;
+            })
+            .finally(() => {
+                if (historyRequests.current.get(key) === request) {
+                    historyRequests.current.delete(key);
+                }
             });
         historyRequests.current.set(key, request);
         historyQueue.current = request.catch(() => undefined);
@@ -198,6 +253,36 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
         }
     };
 
+    const openRoomChat = async (target: string) => {
+        const key = chatKey("room", target);
+        const stored = store.getState().chat.messagesByChat[key] !== undefined;
+        if (!stored && !websocketService.isConnected()) {
+            setSearchError(t("errConnWebSK"));
+            return;
+        }
+        const seq = ++selectSeq.current;
+
+        setSearchError("");
+        dispatch(setCurrentChatType("room"));
+        dispatch(setCurrentChat(target));
+        if (stored) {
+            dispatch(setLoading(false));
+            return;
+        }
+        dispatch(setLoading(true));
+        try {
+            await loadRoomHistory(target);
+        } catch (err) {
+            if (seq === selectSeq.current) {
+                setSearchError(toSearchErrorText(err));
+            }
+        } finally {
+            if (seq === selectSeq.current) {
+                dispatch(setLoading(false));
+            }
+        }
+    };
+
     useEffect(() => {
         openPeopleChatRef.current = openPeopleChat;
     });
@@ -216,9 +301,7 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
             await openPeopleChat(conversation.name);
             return;
         }
-        dispatch(setCurrentChatType("room"));
-        dispatch(setCurrentChat(conversation.name));
-        dispatch(setLoading(false));
+        await openRoomChat(conversation.name);
     };
 
     const handleRoomCreated = (roomName: string) => {
