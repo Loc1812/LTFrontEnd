@@ -11,12 +11,14 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.14.0",
+    "@zegocloud/zego-uikit-prebuilt": "^2.18.5",
     "i18next": "^27.2.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
     "react-redux": "^9.3.1",
-    "react-router-dom": "^7.18.5"
+    "react-router-dom": "^7.18.5",
+    "zego-zim-web": "^2.16.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
