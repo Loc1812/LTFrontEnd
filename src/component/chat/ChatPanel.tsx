@@ -15,6 +15,7 @@ import {
 } from "../../store/slice/ChatSlice";
 import { chatService } from "../../services/chatService";
 import { websocketService } from "../../services/websocket";
+import { zegoCallService } from "../../services/zegoCallService";
 import { useTranslation } from "react-i18next";
 interface SpeechRecognitionResultItem {
     transcript: string;
@@ -64,6 +65,14 @@ function ChatPanel() {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
     const [isOnline, setIsOnline] = useState<boolean | null>(null);
+    const [videoCallReady, setVideoCallReady] = useState(false);
+    const [videoCallError, setVideoCallError] = useState("");
+    const [videoCallStatus, setVideoCallStatus] = useState("");
+    const [isVideoCallVisible, setIsVideoCallVisible] = useState(false);
+    const [isVideoCallMaximized, setIsVideoCallMaximized] = useState(true);
+    const [videoCallPosition, setVideoCallPosition] = useState({x: 24, y: 24});
+    const videoCallContainerRef = useRef<HTMLDivElement>(null);
+    const videoCallDragOffset = useRef({x: 0, y: 0});
     const [showVoiceDialog, setShowVoiceDialog] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const [voiceLanguage, setVoiceLanguage] = useState("vi-VN");
@@ -92,7 +101,152 @@ function ChatPanel() {
             count: messages.length
         };
     }, [messages, currentChat, currentChatType]);
+    useEffect(() => {
+        if (!username) {
+            setVideoCallReady(false);
+            return;
+        }
+        let active = true;
+        setVideoCallReady(false);
+        setVideoCallError("");
+        setVideoCallStatus("");
+        setIsVideoCallVisible(false);
+        zegoCallService.initialize(
+            username, () => videoCallContainerRef.current, {
+                onIncomingCallReceived: (callerName) => {
+                    if (!active) return;
+                    setIsVideoCallVisible(true);
+                    setVideoCallStatus(
+                        `Cuộc gọi đến từ ${callerName}`
+                    );
+                },
+                onOutgoingCallAccepted: (calleeName) => {
+                    if (!active) return;
+                    setIsVideoCallVisible(true);
+                    setVideoCallStatus(
+                        `${calleeName} đã chấp nhận cuộc gọi`
+                    );
+                },
+                onCallEnded: (peerUserID) => {
+                    if (!active || !username) return;
+                    const now = new Date();
+                    const dateTime = now.toLocaleString("vi-VN", {
+                        day: "2-digit",
+                        month: "2-digit",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: false
+                    });
+                    const content = `Đã kết thúc cuộc gọi (${dateTime})`;
+                    if (!websocketService.isConnected()) {
+                        setVideoCallError(
+                            "Cuộc gọi đã kết thúc nhưng không thể gửi thông báo vì WebSocket mất kết nối."
+                        );
+                        return;
+                    }
 
+                    try {
+                        chatService.sendPeopleMessage(peerUserID, content);
+                        dispatch(appendChatMessage({
+                            key: chatKey("people", peerUserID),
+                            message: {
+                                id: `call-ended-${Date.now()}`,
+                                sender: username,
+                                receiver: peerUserID,
+                                content,
+                                time: now.toLocaleTimeString("vi-VN", {
+                                    hour: "2-digit",
+                                    minute: "2-digit"
+                                }),
+                                type: 0
+                            }
+                        }));
+                        dispatch(upsertConversation({
+                            id: `people-${peerUserID}`,
+                            name: peerUserID,
+                            type: "people",
+                            lastMessageAt: now.toISOString()
+                        }));
+                        setIsVideoCallVisible(false);
+                        setVideoCallStatus("Đã kết thúc cuộc gọi");
+                    } catch (error) {
+                        console.error("Lỗi gửi thông báo kết thúc cuộc gọi:", error);
+                        setVideoCallError(
+                            "Không thể gửi thông báo kết thúc cuộc gọi."
+                        );
+                    }
+                },
+                onCallInvitationEnded: (reason) => {
+                    if (!active) return;
+                    setIsVideoCallVisible(false);
+                    setVideoCallStatus(
+                        `Cuộc gọi đã kết thúc (${reason})`
+                    );
+                }
+            }
+        )
+            .then(() => {
+                if (active) {
+                    setVideoCallReady(true);
+                }
+            })
+            .catch((callError: unknown) => {
+                if (active) {
+                    setVideoCallError(callError instanceof Error ? callError.message : "Không thể khởi tạo Video Call.");
+                }
+            });
+        return () => {
+            active = false;
+            zegoCallService.destroy();
+        };
+    }, [username]);
+    const handleStartVideoCall = async () => {
+        if (!currentChat || currentChatType !== "people" || !videoCallReady) {
+            return;
+        }
+        setVideoCallError("");setIsVideoCallMaximized(true);
+        setIsVideoCallVisible(true);
+        setVideoCallStatus(`Đang gọi ${currentChat}...`);
+        try {
+            await zegoCallService.call(currentChat);
+        } catch (callError) {
+            setIsVideoCallVisible(false);
+            setVideoCallStatus("");
+            setVideoCallError(
+                callError instanceof Error ? callError.message : "Không thể thực hiện cuộc gọi.");
+        }
+    };
+    const handleVideoDragStart = (
+        event: React.PointerEvent<HTMLDivElement>
+    ) => {
+        if (isVideoCallMaximized) return;
+        videoCallDragOffset.current = {
+            x: event.clientX - videoCallPosition.x,
+            y: event.clientY - videoCallPosition.y
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+    };
+    const handleVideoDragMove = (
+        event: React.PointerEvent<HTMLDivElement>
+    ) => {
+        if (isVideoCallMaximized || !event.currentTarget.hasPointerCapture(event.pointerId)) {
+            return;
+        }
+        const width = event.currentTarget.parentElement?.offsetWidth ?? 0;
+        const height = event.currentTarget.parentElement?.offsetHeight ?? 0;
+        const x = Math.max(0, Math.min(event.clientX - videoCallDragOffset.current.x, window.innerWidth - width));
+        const y = Math.max(0, Math.min(event.clientY - videoCallDragOffset.current.y, window.innerHeight - height));
+        setVideoCallPosition({ x, y });
+    };
+    const handleVideoDragEnd = (
+        event: React.PointerEvent<HTMLDivElement>
+    ) => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+    };
     useEffect(() => {
         setIsOnline(null);
         if (!username || !currentChat || currentChatType !== "people") return;
@@ -373,8 +527,45 @@ function ChatPanel() {
                         </span>
                     )}
                 </div>
+                <div className="videoCall-container">
+                    {currentChat && currentChatType === "people" && (
+                        <button type="button" className="video-call-button" onClick={handleStartVideoCall}
+                                disabled={!videoCallReady} title={videoCallReady ? `Gọi video cho ${currentChat}` : "Đang kết nối dịch vụ Video Call"}
+                                aria-label={`Gọi video cho ${currentChat}`}>
+                            <i className="fa-solid fa-video" aria-hidden="true"></i>
+                        </button>
+                    )}
+                </div>
             </header>
-
+            {videoCallError && (
+                <div className="chat-alert chat-alert-error">{videoCallError}</div>
+            )}
+            {videoCallStatus && (
+                <div key={videoCallStatus} className="video-call-status" role="status">
+                    {videoCallStatus}
+                </div>
+            )}
+            <div
+                className={`zego-call-window ${isVideoCallMaximized ? "is-maximized" : "is-floating"}`}
+                hidden={!isVideoCallVisible}
+                style={
+                    isVideoCallMaximized ? undefined : {
+                        left: `${videoCallPosition.x}px`, top: `${videoCallPosition.y}px`
+                    }
+                }>
+                <div className="zego-call-dragbar" onPointerDown={handleVideoDragStart} onPointerMove={handleVideoDragMove}
+                    onPointerUp={handleVideoDragEnd} onPointerCancel={handleVideoDragEnd}>
+                    <span>Cuộc gọi video</span>
+                    <div className="zego-call-window-actions" onPointerDown={(event) => event.stopPropagation()}>
+                        <button type="button" title={isVideoCallMaximized ? "Thu nhỏ cửa sổ" : "Phóng to toàn màn hình"}
+                            onClick={() => {setIsVideoCallMaximized(prev => !prev);}}>
+                            <i className={`fa-solid ${isVideoCallMaximized ? "fa-window-restore" : "fa-expand"}`}/>
+                        </button>
+                    </div>
+                </div>
+                <div ref={videoCallContainerRef} className="zego-call-container"
+                />
+            </div>
             {error && (
                 <div className="chat-alert chat-alert-error">{error}</div>
             )}
@@ -408,15 +599,17 @@ function ChatPanel() {
                     <button type="button" className="voice-button" title="Ghi âm tin nhắn" aria-label="Ghi âm tin nhắn" onClick={handleOpenVoiceDialog} disabled={sending}>
                         <i className="fa-solid fa-microphone"></i>
                     </button>
-                    <button type="submit" disabled={!messageInput.trim() || sending}>{t("send")}</button>
+                    <button type="submit" disabled={!messageInput.trim() || sending}>
+                        <i className="fa-solid fa-paper-plane"></i>
+                    </button>
                 </form>
             )}
             {showVoiceDialog && (
                 <div className="voice-dialog-overlay" onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) {
-                            handleCancelVoice();
-                        }
-                    }}>
+                    if (event.target === event.currentTarget) {
+                        handleCancelVoice();
+                    }
+                }}>
                     <div className="voice-dialog" role="dialog" aria-modal="true" aria-labelledby="voice-dialog-title">
                         <div className="voice-dialog-header">
                             <h4 id="voice-dialog-title">{t("recMes")}</h4>

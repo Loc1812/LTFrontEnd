@@ -139,6 +139,7 @@
 }
 
 .chat-main {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -817,5 +818,129 @@
   .voice-dialog-footer .voice-insert-button {
     flex: 1;
     min-width: 0;
+  }
+}
+.zego-call-window {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #1e1e2e;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+}
+
+.zego-call-window[hidden] {
+  display: none;
+}
+.zego-call-window.is-maximized {
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  border-radius: 0;
+}
+.zego-call-window.is-floating {
+  width: min(900px, calc(100vw - 24px));
+  height: min(600px, calc(100dvh - 24px));
+  min-width: 320px;
+  min-height: 240px;
+  resize: both;
+  overflow: hidden;
+}
+.zego-call-dragbar {
+  display: flex;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  color: #fff;
+  background: #29293b;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.zego-call-dragbar:active {
+  cursor: grabbing;
+}
+
+.zego-call-dragbar span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.zego-call-window-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.zego-call-window-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  color: #fff;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.zego-call-window-actions button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.zego-call-container {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: calc(100% - 42px);
+  overflow: hidden;
+  background: #111827;
+  border-radius: 0 0 12px 12px;
+}
+.video-call-status {
+  position: absolute;
+  top: 75px;
+  right: 20px;
+  z-index: 10000;
+  padding: 9px 15px;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  background: var(--app-panel-bg);
+  border: 1px solid var(--app-border);
+  border-radius: 7px;
+  pointer-events: none;
+  animation: videoStatusFade 2s ease forwards;
+}
+@keyframes videoStatusFade {
+  0% {
+    opacity: 1;
+    visibility: visible;
+  }
+  75% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (max-width: 520px) {
+  .zego-call-window.is-floating {
+    width: calc(100vw - 16px);
+    height: min(500px, calc(100dvh - 16px));
+    min-width: 280px;
+    min-height: 220px;
+  }
+  .video-call-status {
+    top: 65px;
+    right: 10px;
+    max-width: calc(100% - 20px);
   }
 }
