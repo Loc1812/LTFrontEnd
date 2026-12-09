@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.14.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@zegocloud/zego-uikit-prebuilt": "^2.18.5",
     "i18next": "^27.2.9",
     "react": "^19.3.1",
