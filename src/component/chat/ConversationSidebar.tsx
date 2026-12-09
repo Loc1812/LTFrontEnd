@@ -353,12 +353,6 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
             await handleJoinRoom(target);
             return;
         }
-        if (target === username) {
-            setSearchError(t("errCanChatYourSelf"));
-            setSearchNotice("");
-            return;
-        }
-
         setSearching(true);
         setSearchError("");
         setSearchNotice("");

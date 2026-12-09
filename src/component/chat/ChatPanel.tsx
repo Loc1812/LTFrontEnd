@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../../store/Store";
 import {
@@ -11,11 +11,15 @@ import {
     setCurrentChatType,
     setLoading,
     upsertConversation,
+    type ChatKind,
     type ChatMessage
 } from "../../store/slice/ChatSlice";
 import { chatService } from "../../services/chatService";
 import { websocketService } from "../../services/websocket";
 import { zegoCallService } from "../../services/zegoCallService";
+import FileMessage from "./FileMessage";
+import { encodeFileMessage, MAX_FILE_SIZE_MB, parseFileMessage, validateFile } from "../../services/fileMessage";
+import { isSupabaseConfigured, uploadChatFile } from "../../services/supabase";
 import { useTranslation } from "react-i18next";
 interface SpeechRecognitionResultItem {
     transcript: string;
@@ -63,6 +67,8 @@ function ChatPanel() {
     const [messageInput, setMessageInput] = useState("");
     const [checking, setChecking] = useState(false);
     const [sending, setSending] = useState(false);
+    const [uploadingName, setUploadingName] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const [error, setError] = useState("");
     const [isOnline, setIsOnline] = useState<boolean | null>(null);
     const [videoCallReady, setVideoCallReady] = useState(false);
@@ -294,11 +300,6 @@ function ChatPanel() {
             return;
         }
 
-        if (target === username) {
-            setError(t("errCanChatYourSelf"));
-            return;
-        }
-
         if (!websocketService.isConnected()) {
             setError(t("errConnWebSK"));
             return;
@@ -341,39 +342,33 @@ function ChatPanel() {
         }
     };
 
-    const handleSendMessage = (
-        event: FormEvent<HTMLFormElement>
-    ) => {
-        event.preventDefault();
-
-        const content = messageInput.trim();
-
-        if (!currentChat || !content || !username || sending) return;
+    const deliverMessage = (target: string, kind: ChatKind, content: string): boolean => {
+        if (!username) return false;
 
         if (!websocketService.isConnected()) {
             setError(t("errWSLostConn"));
-            return;
+            return false;
         }
 
         try {
             setSending(true);
             setError("");
 
-            const isRoom = currentChatType === "room";
+            const isRoom = kind === "room";
             const now = new Date();
 
             if (isRoom) {
-                chatService.sendRoomMessage(currentChat, content);
+                chatService.sendRoomMessage(target, content);
             } else {
-                chatService.sendPeopleMessage(currentChat, content);
+                chatService.sendPeopleMessage(target, content);
             }
 
             dispatch(appendChatMessage({
-                key: chatKey(currentChatType, currentChat),
+                key: chatKey(kind, target),
                 message: {
                     id: `local-${Date.now()}`,
                     sender: username,
-                    receiver: currentChat,
+                    receiver: target,
                     content,
                     time: now.toLocaleTimeString("vi-VN", {
                         hour: "2-digit",
@@ -384,23 +379,84 @@ function ChatPanel() {
             }));
 
             dispatch(upsertConversation({
-                id: `${currentChatType}-${currentChat}`,
-                name: currentChat,
-                type: currentChatType,
+                id: `${kind}-${target}`,
+                name: target,
+                type: kind,
                 lastMessageAt: now.toISOString()
             }));
 
-            setMessageInput("");
-
+            return true;
         } catch (err) {
             setError(
                 err instanceof Error
                     ? err.message
                     : t("errSendMes")
             );
+            return false;
         } finally {
             setSending(false);
         }
+    };
+
+    const handleSendMessage = (
+        event: FormEvent<HTMLFormElement>
+    ) => {
+        event.preventDefault();
+
+        const content = messageInput.trim();
+
+        if (!currentChat || !content || !username || sending) return;
+
+        if (deliverMessage(currentChat, currentChatType, content)) {
+            setMessageInput("");
+        }
+    };
+
+       const handleFileSelected = async (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file || !currentChat || !username || sending || uploadingName) return;
+
+        const problem = validateFile(file);
+        if (problem) {
+            setError(t(
+                problem === "empty" ? "errFileEmpty" : problem === "tooLarge" ? "errFileTooLarge" : "errFileBlocked",
+                {max: MAX_FILE_SIZE_MB}
+            ));
+            return;
+        }
+        if (!websocketService.isConnected()) {
+            setError(t("errWSLostConn"));
+            return;
+        }
+
+        const target = currentChat;
+        const kind = currentChatType;
+
+        setError("");
+        setUploadingName(file.name);
+        try {
+            const uploaded = await uploadChatFile(file, kind);
+            deliverMessage(target, kind, encodeFileMessage(uploaded));
+        } catch (err) {
+            setError(err instanceof Error ? err.message : t("errUploadFile"));
+        } finally {
+            setUploadingName(null);
+        }
+    };
+
+    const handleMediaLoad = () => {
+        const end = messagesEndRef.current;
+        const box = end?.parentElement;
+        if (!end || !box) return;
+        if (box.scrollHeight - box.scrollTop - box.clientHeight < 600) {
+            end.scrollIntoView({behavior: "auto", block: "end"});
+        }
+    };
+
+    const renderMessageContent = (content: string) => {
+        const file = parseFileMessage(content);
+        return file ? <FileMessage info={file} onMediaLoad={handleMediaLoad}/> : content;
     };
 
     const handleOpenVoiceDialog = () => {
@@ -582,7 +638,7 @@ function ChatPanel() {
                         <div key={`${index}-${message.id ?? ""}`}
                              className={`message-row ${message.sender === username ? "message-mine" : "message-theirs"}`}>
                             <div className="message-bubble">
-                                <div className="message-content">{message.content}</div>
+                                <div className="message-content">{renderMessageContent(message.content)}</div>
                                 {message.time && (
                                     <div className="message-time">{message.time}</div>
                                 )}
@@ -593,9 +649,23 @@ function ChatPanel() {
                 <div ref={messagesEndRef} />
             </section>
 
+            {uploadingName && (
+                <div className="chat-alert upload-status" role="status">
+                    {t("uploadingFile", {name: uploadingName})}
+                </div>
+            )}
             {currentChat && (
                 <form className="message-input-form" onSubmit={handleSendMessage}>
                     <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>
+                    <input ref={fileInputRef} type="file" hidden onChange={handleFileSelected}/>
+                    <button type="button" className="voice-button"
+                            title={isSupabaseConfigured ? t("attachFile") : t("errSupabaseNotConfigured")}
+                            aria-label={t("attachFile")} onClick={() => fileInputRef.current?.click()}
+                            disabled={sending || uploadingName !== null || !isSupabaseConfigured}>
+                        {uploadingName !== null
+                            ? <span className="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            : <i className="fa-solid fa-paperclip"></i>}
+                    </button>
                     <button type="button" className="voice-button" title="Ghi âm tin nhắn" aria-label="Ghi âm tin nhắn" onClick={handleOpenVoiceDialog} disabled={sending}>
                         <i className="fa-solid fa-microphone"></i>
                     </button>
