@@ -300,11 +300,6 @@ function ChatPanel() {
             return;
         }
 
-        if (target === username) {
-            setError(t("errCanChatYourSelf"));
-            return;
-        }
-
         if (!websocketService.isConnected()) {
             setError(t("errConnWebSK"));
             return;
