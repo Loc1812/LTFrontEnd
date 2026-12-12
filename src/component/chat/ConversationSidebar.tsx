@@ -7,6 +7,7 @@ import {chatService} from "../../services/chatService";
 import {websocketService} from "../../services/websocket";
 import SettingDialog from "./SettingDialog";
 import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import {
     appendChatMessage,
     beginChatHistoryLoad,
@@ -32,18 +33,16 @@ interface Props {
 }
 
 function toSearchErrorText(error: unknown): string {
-    const { t } = useTranslation();
     const text = error instanceof Error ? error.message.trim() : "";
-    if (!text) return t("errCannotFind");
-    if (/timeout$/i.test(text)) return t("errSvNotResp");
+    if (!text) return i18n.t("errCannotFind");
+    if (/timeout$/i.test(text)) return i18n.t("errSvNotResp");
     return text;
 }
 
 function toListErrorText(error: unknown): string {
-    const { t } = useTranslation();
     const text = error instanceof Error ? error.message.trim() : "";
-    if (!text) return t("errLoadListConv");
-    if (/timeout$/i.test(text)) return t("errLoadListConvSvNotRes");
+    if (!text) return i18n.t("errLoadListConv");
+    if (/timeout$/i.test(text)) return i18n.t("errLoadListConvSvNotRes");
     return text;
 }
 
@@ -73,6 +72,7 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
     const historyEpoch = useRef(0);
     const historyQueue = useRef<Promise<unknown>>(Promise.resolve());
     const openPeopleChatRef = useRef<(target: string) => Promise<void>>(async () => {});
+    const openRoomChatRef = useRef<(target: string) => Promise<void>>(async () => {});
     const [showCreateRoom, setShowCreateRoom] = useState(false);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [showFrame, setShowFrame] = useState(false);
@@ -285,6 +285,7 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
 
     useEffect(() => {
         openPeopleChatRef.current = openPeopleChat;
+        openRoomChatRef.current = openRoomChat;
     });
     useEffect(() => {
         if (!username || !reLoginCode) return;
@@ -292,8 +293,18 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
         historyRequests.current.clear();
         historyQueue.current = Promise.resolve();
         dispatch(clearAllMessages());
-        const current = store.getState().chat.currentChat;
-        if (current) openPeopleChatRef.current(current);
+
+        const state = store.getState().chat;
+        const current = state.currentChat;
+        const currentType = state.currentChatType;
+
+        if (current) {
+            if (currentType === "room") {
+                openRoomChatRef.current(current);
+            } else {
+                openPeopleChatRef.current(current);
+            }
+        }
     }, [username, reLoginCode, dispatch, store]);
 
     const handleSelectConversation = async (conversation: typeof conversations[number]) => {

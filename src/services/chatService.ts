@@ -137,11 +137,11 @@ class ChatService {
             page
         });
 
-        if (!Array.isArray(data)) {
+        if (!isObject(data) || !Array.isArray(data.chatData)) {
             throw new Error(i18n.t("errInvalidChatHistory"));
         }
 
-        const messages = data.map(mapMessage);
+        const messages = data.chatData.map(mapMessage);
         return messages.sort(
             (a, b) =>
                 getMessageTimestamp(a.time) -
