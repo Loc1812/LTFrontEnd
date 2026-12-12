@@ -1064,3 +1064,94 @@ a.file-card:hover {
   object-fit: contain;
   border-radius: 8px;
 }
+
+.reply-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 5px 9px;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-size: 11px;
+  opacity: 0.65;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.reply-button:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.reply-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 10px 13px;
+  background: var(--app-input-bg);
+  border: 1px solid var(--app-border);
+  border-left: 4px solid var(--primary-strong);
+  border-radius: 9px;
+}
+
+.reply-preview > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.reply-preview strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--primary-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.reply-preview p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reply-preview button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--app-text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.reply-preview button:hover {
+  color: var(--danger);
+  background: var(--app-hover-bg);
+}
+
+.message-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .reply-preview {
+    padding: 8px 10px;
+  }
+
+  .reply-preview p {
+    font-size: 12px;
+  }
+}

@@ -67,6 +67,7 @@ function ChatPanel() {
     const [messageInput, setMessageInput] = useState("");
     const [checking, setChecking] = useState(false);
     const [sending, setSending] = useState(false);
+    const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
     const [uploadingName, setUploadingName] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [error, setError] = useState("");
@@ -408,8 +409,13 @@ function ChatPanel() {
 
         if (!currentChat || !content || !username || sending) return;
 
-        if (deliverMessage(currentChat, currentChatType, content)) {
+        const finalContent = replyingTo
+            ? `↪ ${replyingTo.sender}: ${replyingTo.content}\n\n${content}`
+            : content;
+
+        if (deliverMessage(currentChat, currentChatType, finalContent)) {
             setMessageInput("");
+            setReplyingTo(null);
         }
     };
 
@@ -644,13 +650,17 @@ function ChatPanel() {
                     <p>{t("noMes")}</p>
                 ) : (
                     messages.map((message, index) => (
-                        <div key={`${index}-${message.id ?? ""}`}
-                             className={`message-row ${message.sender === username ? "message-mine" : "message-theirs"}`}>
+                        <div key={`${index}-${message.id ?? ""}`} className={`message-row ${message.sender === username ? "message-mine" : "message-theirs"}`}>
                             <div className="message-bubble">
-                                <div className="message-content">{renderMessageContent(message.content)}</div>
+                                <div className="message-content">{message.content}</div>
+
                                 {message.time && (
                                     <div className="message-time">{message.time}</div>
                                 )}
+
+                                <button type="button" className="reply-button" onClick={() => setReplyingTo(message)}>
+                                    <i className="fa-solid fa-reply"></i> Trả lời
+                                </button>
                             </div>
                         </div>
                     ))
@@ -664,16 +674,30 @@ function ChatPanel() {
                 </div>
             )}
             {currentChat && (
-                <form className="message-input-form" onSubmit={handleSendMessage}>
-                    <button type="button" className={`open-func ${showAttachmentDialog ? "active" : ""}`} onClick={handleOpenFunc} aria-label="Mở tiện ích" aria-expanded={showAttachmentDialog}>
-                        <i className="fa-solid fa-plus"></i>
-                    </button>
-                    <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>
-                    <input ref={fileInputRef} type="file" hidden onChange={handleFileSelected}/>
-                    <button type="submit" disabled={!messageInput.trim() || sending}>
-                        <i className="fa-solid fa-paper-plane"></i>
-                    </button>
-                </form>
+                <div className="message-input-area">
+                    {replyingTo && (
+                        <div className="reply-preview">
+                            <div>
+                                <strong>Đang trả lời {replyingTo.sender}</strong>
+                                <p>{replyingTo.content}</p>
+                            </div>
+
+                            <button type="button" onClick={() => setReplyingTo(null)} aria-label="Hủy trả lời">
+                                <i className="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    )}
+
+                    <form className="message-input-form" onSubmit={handleSendMessage}>
+                        <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>
+                        <button type="button" className="voice-button" title="Ghi âm tin nhắn" aria-label="Ghi âm tin nhắn" onClick={handleOpenVoiceDialog} disabled={sending}>
+                            <i className="fa-solid fa-microphone"></i>
+                        </button>
+                        <button type="submit" disabled={!messageInput.trim() || sending}>
+                            {t("send")}
+                        </button>
+                    </form>
+                </div>
             )}
             {showAttachmentDialog && (
                 <div className="attachment-dialog-overlay" onMouseDown={(event) => {
