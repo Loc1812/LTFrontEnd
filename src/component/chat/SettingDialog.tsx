@@ -15,14 +15,7 @@ function SettingDialog({ onClose }: Props) {
     );
     const settingList = [
         { id: "general", label: "general" },
-        { id: "account", label: "account" },
-        { id: "privacy", label: "privacy" },
-        { id: "sync", label: "sync" },
-        { id: "data", label: "data" },
-        { id: "notification", label: "notification" },
-        { id: "message", label: "message" },
-        { id: "call", label: "call" },
-        { id: "utility", label: "utility" }
+        { id: "account", label: "account" }
     ];
     const handleLanguageChange = (value: string) => {
         setLanguage(value);
