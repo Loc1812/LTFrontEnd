@@ -80,6 +80,7 @@ function ChatPanel() {
     const videoCallContainerRef = useRef<HTMLDivElement>(null);
     const videoCallDragOffset = useRef({x: 0, y: 0});
     const [showVoiceDialog, setShowVoiceDialog] = useState(false);
+    const [showAttachmentDialog, setShowAttachmentDialog] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const [voiceLanguage, setVoiceLanguage] = useState("vi-VN");
     const [voiceText, setVoiceText] = useState("");
@@ -221,7 +222,7 @@ function ChatPanel() {
             setIsVideoCallVisible(false);
             setVideoCallStatus("");
             setVideoCallError(
-                callError instanceof Error ? callError.message : "Không thể thực hiện cuộc gọi.");
+                callError instanceof Error ? callError.message : "Không thể thực hiện cuộc gọi do người dùng đang offline hoặc kêt nối bị từ chối.");
         }
     };
     const handleVideoDragStart = (
@@ -460,10 +461,18 @@ function ChatPanel() {
     };
 
     const handleOpenVoiceDialog = () => {
+        setShowAttachmentDialog(false);
         setVoiceText("");
         setVoiceInterim("");
         setVoiceError("");
         setShowVoiceDialog(true);
+    };
+    const handleOpenFileDialog = () => {
+        setShowAttachmentDialog(false);
+        fileInputRef.current?.click();
+    };
+    const handleOpenFunc = () => {
+        setShowAttachmentDialog(prev => !prev);
     };
     const handleStartRecording = () => {
         const speechWindow = window as SpeechRecognitionWindow;
@@ -656,23 +665,49 @@ function ChatPanel() {
             )}
             {currentChat && (
                 <form className="message-input-form" onSubmit={handleSendMessage}>
+                    <button type="button" className={`open-func ${showAttachmentDialog ? "active" : ""}`} onClick={handleOpenFunc} aria-label="Mở tiện ích" aria-expanded={showAttachmentDialog}>
+                        <i className="fa-solid fa-plus"></i>
+                    </button>
                     <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>
                     <input ref={fileInputRef} type="file" hidden onChange={handleFileSelected}/>
-                    <button type="button" className="voice-button"
-                            title={isSupabaseConfigured ? t("attachFile") : t("errSupabaseNotConfigured")}
-                            aria-label={t("attachFile")} onClick={() => fileInputRef.current?.click()}
-                            disabled={sending || uploadingName !== null || !isSupabaseConfigured}>
-                        {uploadingName !== null
-                            ? <span className="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                            : <i className="fa-solid fa-paperclip"></i>}
-                    </button>
-                    <button type="button" className="voice-button" title="Ghi âm tin nhắn" aria-label="Ghi âm tin nhắn" onClick={handleOpenVoiceDialog} disabled={sending}>
-                        <i className="fa-solid fa-microphone"></i>
-                    </button>
                     <button type="submit" disabled={!messageInput.trim() || sending}>
                         <i className="fa-solid fa-paper-plane"></i>
                     </button>
                 </form>
+            )}
+            {showAttachmentDialog && (
+                <div className="attachment-dialog-overlay" onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setShowAttachmentDialog(false);
+                        }
+                    }}>
+                    <div className="attachment-dialog" role="dialog" aria-label="Tiện ích tin nhắn">
+                        <button type="button" className="attachment-dialog-item" onClick={handleOpenFileDialog}
+                            disabled={sending || uploadingName !== null || !isSupabaseConfigured}
+                            title={!isSupabaseConfigured ? t("errSupabaseNotConfigured") : ""}>
+                            <span className="attachment-dialog-icon file-icon">
+                                {uploadingName !== null ? (
+                                    <span className="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                ) : (
+                                    <i className="fa-solid fa-paperclip"></i>
+                                )}
+                            </span>
+                            <span className="attachment-dialog-content">
+                                <span>Thêm tệp</span>
+                                <small>Tải lên từ máy tính</small>
+                            </span>
+                        </button>
+                        <button type="button" className="attachment-dialog-item" onClick={handleOpenVoiceDialog} disabled={sending}>
+                            <span className="attachment-dialog-icon voice-icon">
+                                <i className="fa-solid fa-microphone"></i>
+                            </span>
+                            <span className="attachment-dialog-content">
+                                <span>Ghi âm</span>
+                                <small>Chuyển giọng nói thành văn bản</small>
+                            </span>
+                        </button>
+                    </div>
+                </div>
             )}
             {showVoiceDialog && (
                 <div className="voice-dialog-overlay" onMouseDown={(event) => {

@@ -46,7 +46,50 @@
 .login_mode .btn:hover {
     opacity: 0.6;
 }
+.loading_overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: var(--app-overlay);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
 
+.loading_box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-width: 180px;
+    min-height: 140px;
+    padding: 25px 30px;
+    color: var(--app-text);
+    background: var(--app-panel-bg);
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+    box-shadow: var(--app-shadow);
+    font-size: 16px;
+}
+
+.loading_spinner {
+    width: 44px;
+    height: 44px;
+    border: 5px solid var(--app-border);
+    border-top-color: var(--primary-strong);
+    border-left-color: var(--primary-strong);
+    border-radius: 50%;
+    animation: loadingRotate 0.8s linear infinite;
+}
+
+@keyframes loadingRotate {
+    to { transform: rotate(360deg); }
+}
 .login_heading {
     color: var(--app-text, #212529);
     font-size: 21px;

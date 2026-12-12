@@ -123,12 +123,18 @@ function Login() {
                         </div>
                     )}
                     <button type="submit" className="btn btn-primary login_submit w-100" disabled={loading}>
-                        {
-                            loading ? t("processing") : mode === "login" ? t("login") : t("register")
-                        }
+                        {mode === "login" ? t("login") : t("register")}
                     </button>
                 </form>
             </div>
+            {loading && (
+                <div className="loading_overlay">
+                    <div className="loading_box" role="status" aria-live="polite">
+                        <div className="loading_spinner"></div>
+                        <span>{t("processing")}</span>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
