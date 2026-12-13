@@ -426,6 +426,14 @@ function ChatPanel() {
         }
     };
 
+    const getMainMessageContent = (content: string): string => {
+        const separatorIndex = content.lastIndexOf("\n\n");
+        if (content.startsWith("↪ ") && separatorIndex !== -1) {
+            return content.substring(separatorIndex + 2);
+        }
+        return content;
+    };
+
     const handleSendMessage = (
         event: FormEvent<HTMLFormElement>
     ) => {
@@ -436,7 +444,7 @@ function ChatPanel() {
         if (!currentChat || !content || !username || sending) return;
 
         const finalContent = replyingTo
-            ? `↪ ${replyingTo.sender}: ${replyingTo.content}\n\n${content}`
+            ? `↪ ${replyingTo.sender}: ${getMainMessageContent(replyingTo.content)}\n\n${content}`
             : content;
 
         if (deliverMessage(currentChat, currentChatType, finalContent)) {
@@ -760,22 +768,39 @@ function ChatPanel() {
                             )}
                         </div>
                     )}
-                    {messages.map((message, index) => (
-                        <div key={`${index}-${message.id ?? ""}`}
-                             className={`message-row ${message.sender === username ? "message-mine" : "message-theirs"}`}>
-                            <div className="message-bubble">
-                                <div className="message-content">{renderMessageContent(message.content)}</div>
+                        {messages.map((message, index) => {
+                            const isReply = message.content.startsWith("↪ ");
+                            const separatorIndex = message.content.lastIndexOf("\n\n");
+                            const quotedContent = isReply && separatorIndex !== -1 ? message.content.substring(0, separatorIndex) : "";
+                            const mainContent = isReply && separatorIndex !== -1 ? message.content.substring(separatorIndex + 2) : message.content;
+                            const colonIndex = quotedContent.indexOf(":");
 
-                                {message.time && (
-                                    <div className="message-time">{message.time}</div>
-                                )}
+                            return (
+                                <div key={`${index}-${message.id ?? ""}`}
+                                    className={`message-row ${message.sender === username ? "message-mine" : "message-theirs"}`}>
+                                    {quotedContent && (
+                                        <div className="message-reply-quote">
+                                            <strong>{quotedContent.substring(0, colonIndex)}</strong>
+                                            <p>{quotedContent.substring(colonIndex + 1).trim()}</p>
+                                        </div>
+                                    )}
 
-                                <button type="button" className="reply-button" onClick={() => setReplyingTo(message)}>
-                                    <i className="fa-solid fa-reply"></i> Trả lời
-                                </button>
-                            </div>
-                        </div>
-                    ))}
+                                    <div className="message-bubble">
+                                        <div className="message-content">
+                                            {renderMessageContent(mainContent)}
+                                        </div>
+
+                                        {message.time && (
+                                            <div className="message-time">{message.time}</div>
+                                        )}
+
+                                        <button type="button" className="reply-button" onClick={() => setReplyingTo(message)}>
+                                            <i className="fa-solid fa-reply"></i> Trả lời
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </>
                 )}
                 <div ref={messagesEndRef} />
