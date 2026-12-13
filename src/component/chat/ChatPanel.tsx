@@ -689,12 +689,13 @@ function ChatPanel() {
                     )}
 
                     <form className="message-input-form" onSubmit={handleSendMessage}>
-                        <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>
-                        <button type="button" className="voice-button" title="Ghi âm tin nhắn" aria-label="Ghi âm tin nhắn" onClick={handleOpenVoiceDialog} disabled={sending}>
-                            <i className="fa-solid fa-microphone"></i>
+                        <button type="button" className={`open-func ${showAttachmentDialog ? "active" : ""}`} onClick={handleOpenFunc} aria-label="Mở tiện ích" aria-expanded={showAttachmentDialog}>
+                            <i className="fa-solid fa-plus"></i>
                         </button>
+                        <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>
+                        <input ref={fileInputRef} type="file" hidden onChange={handleFileSelected}/>
                         <button type="submit" disabled={!messageInput.trim() || sending}>
-                            {t("send")}
+                            <i className="fa-solid fa-paper-plane"></i>
                         </button>
                     </form>
                 </div>
