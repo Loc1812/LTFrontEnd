@@ -40,6 +40,7 @@ function toSearchErrorText(error: unknown): string {
 }
 
 function toListErrorText(error: unknown): string {
+    const t = i18n.t.bind(i18n);
     const text = error instanceof Error ? error.message.trim() : "";
     if (!text) return i18n.t("errLoadListConv");
     if (/timeout$/i.test(text)) return i18n.t("errLoadListConvSvNotRes");
@@ -224,7 +225,7 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
     };
 
     const openPeopleChat = async (target: string) => {
-        const stored = store.getState().chat.messagesByChat[chatKey("people", target)] !== undefined;
+        const stored = store.getState().chat.pagingByChat[chatKey("people", target)] !== undefined;
         if (!stored && !websocketService.isConnected()) {
             setSearchError(t("errConnWebSK"));
             return;
@@ -255,7 +256,7 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
 
     const openRoomChat = async (target: string) => {
         const key = chatKey("room", target);
-        const stored = store.getState().chat.messagesByChat[key] !== undefined;
+        const stored = store.getState().chat.pagingByChat[key] !== undefined;
         if (!stored && !websocketService.isConnected()) {
             setSearchError(t("errConnWebSK"));
             return;
@@ -292,6 +293,7 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
         historyEpoch.current++;
         historyRequests.current.clear();
         historyQueue.current = Promise.resolve();
+        chatService.resetSerialQueues();
         dispatch(clearAllMessages());
 
         const state = store.getState().chat;

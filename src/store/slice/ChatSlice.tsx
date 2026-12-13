@@ -14,9 +14,28 @@ export interface ChatMessage {
 export type ChatKind = "people" | "room";
 export const chatKey = (kind: ChatKind, name: string): string => `${kind}-${name}`;
 
+export const HISTORY_PAGE_SIZE = 50;
+
+export interface ChatPaging {
+    nextPage: number;
+    hasMore: boolean;
+    loadingOlder: boolean;
+    gen: number;
+}
+
+export function excludeKnownMessages(existing: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
+    const known = new Set<number>();
+    for (const message of existing) {
+        if (typeof message.id === "number") known.add(message.id);
+    }
+    return incoming.filter((message) => typeof message.id !== "number" || !known.has(message.id));
+}
+
 interface ChatState {
     messagesByChat: Record<string, ChatMessage[]>;
     pendingByChat: Record<string, ChatMessage[]>;
+    pagingByChat: Record<string, ChatPaging>;
+    historyGen: number;
     currentChat: string | null;
     currentChatType: ChatKind;
     loading: boolean;
@@ -26,6 +45,8 @@ interface ChatState {
 const initialState: ChatState = {
     messagesByChat: {},
     pendingByChat: {},
+    pagingByChat: {},
+    historyGen: 0,
     currentChat: null,
     currentChatType: "people",
     loading: false,
@@ -67,6 +88,29 @@ const chatSlice = createSlice({
             const { key, messages } = action.payload;
             state.messagesByChat[key] = mergeHistoryWithPending(messages, state.pendingByChat[key] ?? []);
             delete state.pendingByChat[key];
+            state.historyGen += 1;
+            state.pagingByChat[key] = {
+                nextPage: 2,
+                hasMore: messages.length >= HISTORY_PAGE_SIZE,
+                loadingOlder: false,
+                gen: state.historyGen
+            };
+        },
+        setLoadingOlder: (state, action: PayloadAction<{ key: string; gen: number; value: boolean }>) => {
+            const paging = state.pagingByChat[action.payload.key];
+            if (paging && paging.gen === action.payload.gen) paging.loadingOlder = action.payload.value;
+        },
+        finishLoadOlder: (state, action: PayloadAction<{
+            key: string; gen: number; fromPage: number; messages: ChatMessage[]; nextPage: number; hasMore: boolean;
+        }>) => {
+            const { key, gen, fromPage, messages, nextPage, hasMore } = action.payload;
+            const paging = state.pagingByChat[key];
+            const list = state.messagesByChat[key];
+            if (!paging || !list || paging.gen !== gen || paging.nextPage !== fromPage) return;
+            state.messagesByChat[key] = [...excludeKnownMessages(list, messages), ...list];
+            paging.nextPage = nextPage;
+            paging.hasMore = hasMore;
+            paging.loadingOlder = false;
         },
         cancelChatHistoryLoad: (state, action: PayloadAction<string>) => {
             delete state.pendingByChat[action.payload];
@@ -84,6 +128,7 @@ const chatSlice = createSlice({
         clearAllMessages: (state) => {
             state.messagesByChat = {};
             state.pendingByChat = {};
+            state.pagingByChat = {};
         },
         setCurrentChat: (state, action: PayloadAction<string | null>) => {
             state.currentChat = action.payload;
@@ -118,6 +163,8 @@ const chatSlice = createSlice({
 export const {
     beginChatHistoryLoad,
     setChatHistory,
+    setLoadingOlder,
+    finishLoadOlder,
     cancelChatHistoryLoad,
     appendChatMessage,
     clearAllMessages,

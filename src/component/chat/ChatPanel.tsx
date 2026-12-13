@@ -1,12 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type UIEvent } from "react";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import type { RootState } from "../../store/Store";
 import {
     appendChatMessage,
     beginChatHistoryLoad,
     cancelChatHistoryLoad,
     chatKey,
+    excludeKnownMessages,
+    finishLoadOlder,
+    HISTORY_PAGE_SIZE,
     setChatHistory,
+    setLoadingOlder,
     setCurrentChat,
     setCurrentChatType,
     setLoading,
@@ -53,12 +57,21 @@ interface SpeechRecognitionWindow extends Window {
     webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 const EMPTY_MESSAGES: ChatMessage[] = [];
+const MAX_PAGE_SKIPS = 5;
+
+function numericIds(messages: ChatMessage[]): number[] {
+    return messages.flatMap((message) => typeof message.id === "number" ? [message.id] : []);
+}
 
 function ChatPanel() {
     const dispatch = useDispatch();
     const username = useSelector((state: RootState) => state.auth.username);
     const currentChat = useSelector((state: RootState) => state.chat.currentChat);
     const currentChatType = useSelector((state: RootState) => state.chat.currentChatType);
+    const store = useStore<RootState>();
+    const paging = useSelector((state: RootState) =>
+        currentChat ? state.chat.pagingByChat[chatKey(currentChatType, currentChat)] : undefined
+    );
     const storedMessages = useSelector((state: RootState) => currentChat ? state.chat.messagesByChat[chatKey(currentChatType, currentChat)] : undefined);
     const messages = storedMessages ?? EMPTY_MESSAGES;
     const loading = useSelector((state: RootState) => state.chat.loading);
@@ -83,6 +96,8 @@ function ChatPanel() {
     const [showVoiceDialog, setShowVoiceDialog] = useState(false);
     const [showAttachmentDialog, setShowAttachmentDialog] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
+    const messagesBoxRef = useRef<HTMLElement>(null);
+    const prependAnchorRef = useRef<{ chat: string; height: number; top: number; expectLength: number } | null>(null);
     const [voiceLanguage, setVoiceLanguage] = useState("vi-VN");
     const [voiceText, setVoiceText] = useState("");
     const [voiceInterim, setVoiceInterim] = useState("");
@@ -96,6 +111,17 @@ function ChatPanel() {
 
     useLayoutEffect(() => {
         const chatId = currentChat ? chatKey(currentChatType, currentChat) : null;
+        const anchor = prependAnchorRef.current;
+        if (anchor) {
+            prependAnchorRef.current = null;
+            const box = messagesBoxRef.current;
+            if (box && anchor.chat === chatId && messages.length === anchor.expectLength) {
+                box.scrollTop = box.scrollHeight - anchor.height + anchor.top;
+                lastScrollRef.current = { chat: chatId, count: messages.length };
+                return;
+            }
+        }
+
         const last = lastScrollRef.current;
         const jump = last.chat !== chatId || last.count === 0;
 
@@ -452,6 +478,76 @@ function ChatPanel() {
         }
     };
 
+    const loadOlderMessages = async () => {
+        if (!currentChat) return;
+        const kind = currentChatType;
+        const target = currentChat;
+        const key = chatKey(kind, target);
+
+        const current = store.getState().chat.pagingByChat[key];
+        if (!current || !current.hasMore || current.loadingOlder) return;
+        if (!websocketService.isConnected()) {
+            setError(t("errWSLostConn"));
+            return;
+        }
+
+        const { gen } = current;
+        const fromPage = current.nextPage;
+        const isStale = () => store.getState().chat.pagingByChat[key]?.gen !== gen;
+        dispatch(setLoadingOlder({ key, gen, value: true }));
+
+        try {
+            let page = fromPage;
+            let fresh: ChatMessage[] = [];
+            let hasMore = true;
+
+            for (let attempt = 0; attempt < MAX_PAGE_SKIPS; attempt++) {
+                const history = kind === "room"
+                    ? await chatService.getRoomChatMessages(target, page)
+                    : await chatService.getPeopleChatMessages(target, page);
+                if (isStale()) return;
+
+                const belongs = kind === "room"
+                    ? history.every((item) => item.type === 1 && item.receiver === target)
+                    : history.every((item) => item.sender === target || item.receiver === target);
+                if (!belongs) throw new Error("Lịch sử trả về không khớp cuộc trò chuyện.");
+
+                hasMore = history.length >= HISTORY_PAGE_SIZE;
+                page += 1;
+                fresh = excludeKnownMessages(store.getState().chat.messagesByChat[key] ?? [], history);
+                if (fresh.length > 0 || !hasMore) break;
+            }
+            const loadedIds = numericIds(store.getState().chat.messagesByChat[key] ?? []);
+            const freshIds = numericIds(fresh);
+            if (loadedIds.length > 0 && freshIds.length > 0 && Math.max(...freshIds) > Math.min(...loadedIds)) {
+                console.warn("Trang lịch sử cũ hơn lại chứa tin mới hơn: server không trả trang 1 là tin mới nhất, bỏ qua.");
+                fresh = [];
+                hasMore = false;
+            }
+
+            if (isStale()) return;
+            const box = messagesBoxRef.current;
+            if (box && fresh.length > 0) {
+                prependAnchorRef.current = {
+                    chat: key,
+                    height: box.scrollHeight,
+                    top: box.scrollTop,
+                    expectLength: (store.getState().chat.messagesByChat[key]?.length ?? 0) + fresh.length
+                };
+            }
+            dispatch(finishLoadOlder({ key, gen, fromPage, messages: fresh, nextPage: page, hasMore }));
+        } catch (err) {
+            if (isStale()) return;
+            console.warn("Không tải được tin nhắn cũ:", err);
+            dispatch(setLoadingOlder({ key, gen, value: false }));
+            setError(t("errLoadOlder"));
+        }
+    };
+
+    const handleMessagesScroll = (event: UIEvent<HTMLElement>) => {
+        if (event.currentTarget.scrollTop < 120) loadOlderMessages();
+    };
+
     const handleMediaLoad = () => {
         const end = messagesEndRef.current;
         const box = end?.parentElement;
@@ -641,7 +737,7 @@ function ChatPanel() {
                 <div className="chat-alert chat-alert-error">{error}</div>
             )}
 
-            <section className="chat-messages">
+            <section className="chat-messages" ref={messagesBoxRef} onScroll={handleMessagesScroll}>
                 {!currentChat ? (
                     <p>{t("plsSelect")}</p>
                 ) : storedMessages === undefined && loading ? (
@@ -649,10 +745,26 @@ function ChatPanel() {
                 ) : messages.length === 0 ? (
                     <p>{t("noMes")}</p>
                 ) : (
-                    messages.map((message, index) => (
-                        <div key={`${index}-${message.id ?? ""}`} className={`message-row ${message.sender === username ? "message-mine" : "message-theirs"}`}>
+                    <>
+                    {paging?.hasMore && (
+                        <div className="load-older">
+                            {paging.loadingOlder ? (
+                                <>
+                                    <span className="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                    {t("loadingOlder")}
+                                </>
+                            ) : (
+                                <button type="button" className="btn btn-sm btn-link" onClick={loadOlderMessages}>
+                                    {t("loadOlder")}
+                                </button>
+                            )}
+                        </div>
+                    )}
+                    {messages.map((message, index) => (
+                        <div key={`${index}-${message.id ?? ""}`}
+                             className={`message-row ${message.sender === username ? "message-mine" : "message-theirs"}`}>
                             <div className="message-bubble">
-                                <div className="message-content">{message.content}</div>
+                                <div className="message-content">{renderMessageContent(message.content)}</div>
 
                                 {message.time && (
                                     <div className="message-time">{message.time}</div>
@@ -663,7 +775,8 @@ function ChatPanel() {
                                 </button>
                             </div>
                         </div>
-                    ))
+                    ))}
+                    </>
                 )}
                 <div ref={messagesEndRef} />
             </section>
