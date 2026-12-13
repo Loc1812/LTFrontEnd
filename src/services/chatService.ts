@@ -94,12 +94,23 @@ class ChatService {
             }
         });
     }
+    private serialQueues = new Map<string, Promise<unknown>>();
+
+    private requestSerial(event: string, data: unknown): Promise<unknown> {
+        const previous = this.serialQueues.get(event) ?? Promise.resolve();
+        const run = previous.then(() => this.request(event, data));
+        this.serialQueues.set(event, run.catch(() => undefined));
+        return run;
+    }
+    resetSerialQueues(): void {
+        this.serialQueues.clear();
+    }
 
     async getPeopleChatMessages(
         name: string,
         page: number = 1
     ): Promise<ChatMessage[]> {
-        const data = await this.request("GET_PEOPLE_CHAT_MES", {
+        const data = await this.requestSerial("GET_PEOPLE_CHAT_MES", {
             name,
             page
         });
@@ -132,7 +143,7 @@ class ChatService {
         name: string,
         page: number = 1
     ): Promise<ChatMessage[]> {
-        const data = await this.request("GET_ROOM_CHAT_MES", {
+        const data = await this.requestSerial("GET_ROOM_CHAT_MES", {
             name,
             page
         });

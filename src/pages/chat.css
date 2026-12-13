@@ -1155,3 +1155,14 @@ a.file-card:hover {
     font-size: 12px;
   }
 }
+.load-older {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13px;
+  color: var(--app-text);
+  opacity: 0.85;
+}
