@@ -241,14 +241,16 @@ body, button, input, select, textarea {
   border: none;
   outline: none;
 }
-.attachment-dialog-overlay{
+.attachment-dialog-overlay {
   position: absolute;
   bottom: 66px;
+  left: 8px;
+  z-index: 100;
   padding: 10px;
+  border: 1px solid var(--app-border);
   border-radius: 7px;
   background: var(--app-panel-bg);
   box-shadow: var(--app-shadow);
-  border: 1px solid var(--app-border);
 }
 .attachment-dialog{
   display: flex;
@@ -1225,4 +1227,22 @@ a.file-card:hover {
 .message-has-reply > .message-bubble {
   margin: 0 !important;
   border-radius: 0 0 10px 10px;
+}
+
+.message-input-area {
+  position: relative;
+}
+
+.message-input-area > .EmojiPickerReact {
+  position: absolute !important;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 1000;
+  box-shadow: var(--app-shadow);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+}
+
+.message-input-area:has(> .EmojiPickerReact) .message-input-form button[aria-label="Mở Emoji"] {
+  background: var(--app-hover-bg);
 }

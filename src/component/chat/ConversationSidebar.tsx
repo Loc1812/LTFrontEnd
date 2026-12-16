@@ -19,7 +19,8 @@ import {
     setCurrentChat,
     setCurrentChatType,
     setLoading,
-    upsertConversation
+    upsertConversation,
+    removeConversation
 } from "../../store/slice/ChatSlice";
 import type {RootState} from "../../store/Store";
 
@@ -54,6 +55,7 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
     const [searching, setSearching] = useState(false);
     const [searchError, setSearchError] = useState("");
     const [searchNotice, setSearchNotice] = useState("");
+    const [leavingRoom, setLeavingRoom] = useState<string | null>(null);
     const [searchResult, setSearchResult] = useState<SearchUserResult | null>(null);
     const [groupMode, setGroupMode] = useState(false);
     const conversations = useSelector((state: RootState) => state.chat.conversations);
@@ -353,6 +355,34 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
         }
     };
 
+    const handleLeaveRoom = async (roomName: string) => {
+        if (leavingRoom) return;
+        if (!websocketService.isConnected()) {
+            setSearchError(t("errConnWebSK"));
+            setSearchNotice("");
+            return;
+        }
+        const confirmed = window.confirm(`Bạn có chắc chắn muốn rời phòng "${roomName}" không?`);
+        if (!confirmed) return;
+
+        setLeavingRoom(roomName);
+        setSearchError("");
+        setSearchNotice("");
+
+        try {
+            await chatService.leaveRoom(roomName);
+            dispatch(removeConversation({
+                type: "room",
+                name: roomName
+            }));
+            setSearchNotice(`Đã rời phòng "${roomName}".`);
+        } catch (err) {
+            setSearchError("Bạn là chủ phòng hoặc không thể rời phòng");
+        } finally {
+            setLeavingRoom(null);
+        }
+    };
+
     const handleSearch = async () => {
         const target = keyword.trim();
         if (!target || searching) return;
@@ -475,8 +505,11 @@ function ConversationSidebar({username, loading, error, onLogout}: Props) {
                     {visibleConversations.map((conversation) => (
                         <div key={conversation.id} className="conversation-clickable"
                              onClick={() => handleSelectConversation(conversation)}>
-                            <ConversationItem conversation={conversation}/>
-                        </div>))}
+                            <ConversationItem
+                                conversation={conversation}
+                                onLeaveRoom={handleLeaveRoom}/>
+                        </div>
+                    ))}
                 </div>
 
                 <div className="sb-footer">

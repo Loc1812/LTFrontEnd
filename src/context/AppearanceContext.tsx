@@ -1,6 +1,6 @@
 import {createContext, useContext, useEffect, useState, type ReactNode} from "react";
-type FontSize = "12px" | "14px" | "16px" | "18px" | "20px";
-type FontFamily = | "Arial" | "Roboto" | "Times New Roman" | "Georgia";
+export type FontSize = "12px" | "14px" | "16px" | "18px" | "20px";
+export type FontFamily = | "Arial" | "Roboto" | "Times New Roman" | "Georgia";
 interface AppearanceContextType {
     fontSize: FontSize;
     fontFamily: FontFamily;
