@@ -1,5 +1,5 @@
 import i18n from "i18next";
-import { initReactI18next } from "react-i18next";
+import {initReactI18next} from "react-i18next";
 
 const resources = {
     vi: {
@@ -35,7 +35,7 @@ const resources = {
             creating: "Đang tạo",
             search: "Tìm kiếm",
             findRoom: "Tìm phòng",
-            joinedRoom : "Đã tham gia phòng",
+            joinedRoom: "Đã tham gia phòng",
             roomNotFound: "Không tìm thấy phòng",
             plsEnRoomName: "Vui lòng nhập tên phòng",
             tryAgain: "Thử lại",
@@ -97,6 +97,7 @@ const resources = {
             errSendMes: "Không thể gửi tin nhắn",
             attachFile: "Đính kèm file",
             openFile: "Mở file",
+            downloadFile: "Tải xuống",
             uploadingFile: "Đang tải lên {{name}}...",
             fileLinkInvalid: "Liên kết file không hợp lệ",
             errFileEmpty: "File rỗng, không thể gửi.",
@@ -168,7 +169,7 @@ const resources = {
             creating: "Creating",
             search: "Search",
             findRoom: "Find Room",
-            joinedRoom :"Joined Room",
+            joinedRoom: "Joined Room",
             roomNotFound: "Room not found",
             plsEnRoomName: "Please enter room name",
             tryAgain: "Try Again",
@@ -230,6 +231,7 @@ const resources = {
             errSendMes: "Cannot send message",
             attachFile: "Attach a file",
             openFile: "Open file",
+            downloadFile: "Download",
             uploadingFile: "Uploading {{name}}...",
             fileLinkInvalid: "Invalid file link",
             errFileEmpty: "The file is empty and cannot be sent.",

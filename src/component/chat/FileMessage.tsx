@@ -1,12 +1,13 @@
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import {useState} from "react";
+import {useTranslation} from "react-i18next";
 import {
+    buildDownloadUrl,
     formatFileSize,
     getFileExtension,
     isPreviewableImage,
     type FileMessageInfo
 } from "../../services/fileMessage";
-import { isTrustedFileUrl } from "../../services/supabase";
+import {isTrustedFileUrl} from "../../services/supabase";
 
 interface FileMessageProps {
     info: FileMessageInfo;
@@ -32,6 +33,7 @@ function FileMessage({info, onMediaLoad}: FileMessageProps) {
     const {t} = useTranslation();
     const [imageFailed, setImageFailed] = useState(false);
     const trusted = isTrustedFileUrl(info.url);
+    const downloadUrl = buildDownloadUrl(info.url, info.name);
 
     const meta = (
         <span className="file-card-meta">
@@ -55,8 +57,8 @@ function FileMessage({info, onMediaLoad}: FileMessageProps) {
     if (isPreviewableImage(info.mime) && !imageFailed) {
         return (
             <div className="file-image-box">
-                <a href={info.url} target="_blank" rel="noopener noreferrer" className="file-image-link"
-                   title={info.name}>
+                <a href={downloadUrl} rel="noopener noreferrer" className="file-image-link"
+                   title={t("downloadFile")}>
                     <img className="file-image" src={info.url} alt={info.name}
                          onLoad={onMediaLoad} onError={() => setImageFailed(true)}/>
                 </a>
@@ -66,8 +68,8 @@ function FileMessage({info, onMediaLoad}: FileMessageProps) {
     }
 
     return (
-        <a className="file-card" href={info.url} target="_blank" rel="noopener noreferrer"
-           download={info.name} title={t("openFile")}>
+        <a className="file-card" href={downloadUrl} rel="noopener noreferrer"
+           download={info.name} title={t("downloadFile")}>
             <i className={`fa-solid ${iconFor(info)} file-card-icon`} aria-hidden="true"></i>
             {meta}
             <i className="fa-solid fa-download file-card-action" aria-hidden="true"></i>
