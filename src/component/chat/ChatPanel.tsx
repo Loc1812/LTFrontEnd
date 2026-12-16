@@ -77,9 +77,7 @@ function ChatPanel() {
     const messages = storedMessages ?? EMPTY_MESSAGES;
     const loading = useSelector((state: RootState) => state.chat.loading);
     const { t } = useTranslation();
-    const [receiver, setReceiver] = useState("");
     const [messageInput, setMessageInput] = useState("");
-    const [checking, setChecking] = useState(false);
     const [sending, setSending] = useState(false);
     const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
     const [uploadingName, setUploadingName] = useState<string | null>(null);
@@ -319,59 +317,6 @@ function ChatPanel() {
             window.clearInterval(interval);
         };
     }, [username, currentChat, currentChatType]);
-
-    const handleSelectReceiver = async (
-        event: FormEvent<HTMLFormElement>
-    ) => {
-        event.preventDefault();
-        const target = receiver.trim();
-
-        if (!target) {
-            setError(t("errEnUName"));
-            return;
-        }
-
-        if (!websocketService.isConnected()) {
-            setError(t("errConnWebSK"));
-            return;
-        }
-
-        setChecking(true);
-        setError("");
-
-        try {
-            const exists = await chatService.checkUserExist(target);
-
-            if (!exists) {
-                setError(t("errAccNotExist"));
-                return;
-            }
-
-            const key = chatKey("people", target);
-            dispatch(setCurrentChatType("people"));
-            dispatch(setCurrentChat(target));
-            dispatch(setLoading(true));
-            dispatch(beginChatHistoryLoad(key));
-
-            try {
-                const history = await chatService.getPeopleChatMessages(target, 1);
-                dispatch(setChatHistory({ key, messages: history }));
-            } catch (loadError) {
-                dispatch(cancelChatHistoryLoad(key));
-                throw loadError;
-            }
-
-        } catch (err) {
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : t("errNoUserFound")
-            );
-        } finally {
-            dispatch(setLoading(false));
-            setChecking(false);
-        }
-    };
 
     const deliverMessage = (target: string, kind: ChatKind, content: string): boolean => {
         if (!username) return false;
