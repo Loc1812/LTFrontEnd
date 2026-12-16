@@ -11,7 +11,6 @@ class ZegoCallService {
     private instance: ZegoUIKitPrebuilt | null = null;
     private currentUserID: string | null = null;
     private peerUserID: string | null = null;
-    private isCallInitiator = false;
     private hasJoinedCall = false;
     private hasReportedCallEnd = false;
     private onCallEndedHandler?: (peerUserID: string) => void;
@@ -57,7 +56,6 @@ class ZegoCallService {
             endCallWhenInitiatorLeave: true,
             onIncomingCallReceived: (_callID, caller) => {
                 this.peerUserID = caller.userID;
-                this.isCallInitiator = false;
                 this.hasJoinedCall = false;
                 this.hasReportedCallEnd = false;
                 handlers.onIncomingCallReceived?.(
@@ -120,7 +118,6 @@ class ZegoCallService {
             throw new Error("Bạn không thể gọi video cho chính mình.");
         }
         this.peerUserID = targetUserID;
-        this.isCallInitiator = true;
         this.hasJoinedCall = false;
         this.hasReportedCallEnd = false;
 
@@ -143,7 +140,6 @@ class ZegoCallService {
             }
         } catch (error) {
             this.peerUserID = null;
-            this.isCallInitiator = false;
             this.hasJoinedCall = false;
             throw error;
         }
@@ -154,7 +150,6 @@ class ZegoCallService {
         this.instance = null;
         this.currentUserID = null;
         this.peerUserID = null;
-        this.isCallInitiator = false;
         this.hasJoinedCall = false;
         this.hasReportedCallEnd = false;
         this.onCallEndedHandler = undefined;

@@ -40,7 +40,6 @@ function toSearchErrorText(error: unknown): string {
 }
 
 function toListErrorText(error: unknown): string {
-    const t = i18n.t.bind(i18n);
     const text = error instanceof Error ? error.message.trim() : "";
     if (!text) return i18n.t("errLoadListConv");
     if (/timeout$/i.test(text)) return i18n.t("errLoadListConvSvNotRes");

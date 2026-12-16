@@ -3,14 +3,6 @@ import type { ServerMessage } from "../types/websocket";
 import type { ChatMessage } from "../store/slice/ChatSlice";
 import type { Conversation } from "../component/chat/ConversationItem";
 import i18n from "../i18n";
-interface ApiChatMessage {
-    id?: number;
-    name: string;
-    to: string;
-    mes: string;
-    createAt?: string;
-    type: number;
-}
 
 function isObject(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
