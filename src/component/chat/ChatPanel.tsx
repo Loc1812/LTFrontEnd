@@ -552,6 +552,7 @@ function ChatPanel() {
         fileInputRef.current?.click();
     };
     const handleOpenFunc = () => {
+        setShowEmojiPicker(false);
         setShowAttachmentDialog(prev => !prev);
     };
     const handleStartRecording = () => {
@@ -802,7 +803,8 @@ function ChatPanel() {
                         <button type="button" className={`open-func ${showAttachmentDialog ? "active" : ""}`} onClick={handleOpenFunc} aria-label="Mở tiện ích" aria-expanded={showAttachmentDialog}>
                             <i className="fa-solid fa-plus"></i>
                         </button>
-                        <button type="button" onClick={() => setShowEmojiPicker(prev => !prev)} aria-label="Mở Emoji">
+                        <button type="button" onClick={() => {setShowAttachmentDialog(false);
+                            setShowEmojiPicker(prev => !prev);}} aria-label="Mở Emoji">
                             <i className="fa-regular fa-face-smile"></i>
                         </button>
                         <input value={messageInput} onChange={(e) => setMessageInput(e.target.value)} placeholder={t("enterMes")} disabled={sending}/>

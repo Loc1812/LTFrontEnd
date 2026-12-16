@@ -182,7 +182,7 @@ class ChatService {
         websocketService.send("SEND_CHAT", {
             type: "room",
             to,
-            mes
+            mes: encodeMessageContent(mes)
         });
     }
 
@@ -232,6 +232,16 @@ class ChatService {
         return isObject(data) && typeof data.name === "string"
             ? data.name
             : roomName;
+    }
+
+    async leaveRoom(name: string): Promise<void> {
+        const roomName = name.trim();
+        if (!roomName) {
+            throw new Error(i18n.t("errRoomNameRequired"));
+        }
+        await this.request("OUT_ROOM", {
+            name: roomName
+        });
     }
 
     async getUserList(): Promise<Conversation[]> {

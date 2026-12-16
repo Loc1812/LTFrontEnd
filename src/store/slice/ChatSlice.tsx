@@ -153,6 +153,23 @@ const chatSlice = createSlice({
                 action.payload,
                 ...state.conversations.filter((item) => !(item.type === type && item.name === name))
             ];
+        },
+
+        removeConversation: (state, action: PayloadAction<{ type: ChatKind; name: string }>) => {
+            const {type, name} = action.payload;
+            state.conversations = state.conversations.filter(
+                (item) => !(item.type === type && item.name === name)
+            );
+            const key = chatKey(type, name);
+
+            delete state.messagesByChat[key];
+            delete state.pendingByChat[key];
+            delete state.pagingByChat[key];
+
+            if (state.currentChatType === type && state.currentChat === name) {
+                state.currentChat = null;
+                state.currentChatType = "people";
+            }
         }
     },
     extraReducers: (builder) => {
@@ -172,7 +189,8 @@ export const {
     setCurrentChatType,
     setLoading,
     mergeConversations,
-    upsertConversation
+    upsertConversation,
+    removeConversation
 } = chatSlice.actions;
 
 export default chatSlice.reducer;
