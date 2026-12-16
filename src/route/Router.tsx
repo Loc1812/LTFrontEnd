@@ -1,4 +1,4 @@
-import {createBrowserRouter, Navigate, Outlet} from "react-router-dom";
+import { createHashRouter, Navigate, Outlet } from "react-router-dom";
 import Login from "../pages/Login";
 import Chat from "../pages/Chat";
 import Error from "./Error.tsx";
@@ -22,7 +22,7 @@ function AppLayout() {
         </SocketManager>
     );
 }
-export const router = createBrowserRouter([
+export const router = createHashRouter([
     {
         element: <AppLayout/>,
         children: [
