@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type UIEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type UIEvent } from "react";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import type { RootState } from "../../store/Store";
 import {
@@ -69,6 +69,17 @@ function ChatPanel() {
     );
     const storedMessages = useSelector((state: RootState) => currentChat ? state.chat.messagesByChat[chatKey(currentChatType, currentChat)] : undefined);
     const messages = storedMessages ?? EMPTY_MESSAGES;
+    const messageKeys = useMemo(() => {
+        const seen = new Map<string, number>();
+        return messages.map((message) => {
+            const base = message.id !== undefined && message.id !== ""
+                ? `id-${message.id}`
+                : `${message.sender}|${message.receiver}|${message.time ?? ""}|${message.content.slice(0, 80)}`;
+            const n = seen.get(base) ?? 0;
+            seen.set(base, n + 1);
+            return n === 0 ? base : `${base}#${n}`;
+        });
+    }, [messages]);
     const loading = useSelector((state: RootState) => state.chat.loading);
     const { t } = useTranslation();
     const [messageInput, setMessageInput] = useState("");
@@ -90,46 +101,55 @@ function ChatPanel() {
     const [showAttachmentDialog, setShowAttachmentDialog] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const messagesBoxRef = useRef<HTMLElement>(null);
-    const prependAnchorRef = useRef<{ chat: string; height: number; top: number; expectLength: number } | null>(null);
+    const prependAnchorRef = useRef<{ chat: string; height: number; top: number } | null>(null);
     const [voiceLanguage, setVoiceLanguage] = useState("vi-VN");
     const [voiceText, setVoiceText] = useState("");
     const [voiceInterim, setVoiceInterim] = useState("");
     const [isRecording, setIsRecording] = useState(false);
     const [voiceError, setVoiceError] = useState("");
     const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-    const lastScrollRef = useRef<{ chat: string | null; count: number }>({
+    const listStateRef = useRef<{ chat: string | null; count: number; firstKey: string | null; lastKey: string | null }>({
         chat: null,
-        count: 0
+        count: 0,
+        firstKey: null,
+        lastKey: null
     });
+    const nearBottomRef = useRef(true);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const handleSelectEmoji = (emojiData: EmojiClickData) => setMessageInput(prev => prev + emojiData.emoji);
 
     useLayoutEffect(() => {
         const chatId = currentChat ? chatKey(currentChatType, currentChat) : null;
+        const box = messagesBoxRef.current;
+        const prev = listStateRef.current;
+        const count = messages.length;
+        const firstKey = messageKeys[0] ?? null;
+        const lastKey = messageKeys[count - 1] ?? null;
+        listStateRef.current = { chat: chatId, count, firstKey, lastKey };
+
         const anchor = prependAnchorRef.current;
-        if (anchor) {
-            prependAnchorRef.current = null;
-            const box = messagesBoxRef.current;
-            if (box && anchor.chat === chatId && messages.length === anchor.expectLength) {
-                box.scrollTop = box.scrollHeight - anchor.height + anchor.top;
-                lastScrollRef.current = { chat: chatId, count: messages.length };
-                return;
-            }
+        prependAnchorRef.current = null;
+
+        if (prev.chat !== chatId || prev.count === 0 || count < prev.count) {
+            nearBottomRef.current = true;
+            messagesEndRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+            return;
         }
 
-        const last = lastScrollRef.current;
-        const jump = last.chat !== chatId || last.count === 0;
-
-        messagesEndRef.current?.scrollIntoView({
-            behavior: jump ? "auto" : "smooth",
-            block: "end"
-        });
-
-        lastScrollRef.current = {
-            chat: chatId,
-            count: messages.length
-        };
-    }, [messages, currentChat, currentChatType]);
+        if (count > prev.count && firstKey !== prev.firstKey) {
+            if (box && anchor && anchor.chat === chatId) {
+                box.scrollTop = box.scrollHeight - anchor.height + anchor.top;
+            }
+            return;
+        }
+        if (lastKey !== prev.lastKey) {
+            const mine = messages[count - 1]?.sender === username;
+            if (mine || nearBottomRef.current) {
+                nearBottomRef.current = true;
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+            }
+        }
+    }, [messages, messageKeys, currentChat, currentChatType, username]);
     useEffect(() => {
         if (!username) {
             setVideoCallReady(false);
@@ -395,7 +415,7 @@ function ChatPanel() {
         }
     };
 
-       const handleFileSelected = async (event: ChangeEvent<HTMLInputElement>) => {
+    const handleFileSelected = async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         event.target.value = "";
         if (!file || !currentChat || !username || sending || uploadingName) return;
@@ -469,10 +489,20 @@ function ChatPanel() {
             }
             const loadedIds = numericIds(store.getState().chat.messagesByChat[key] ?? []);
             const freshIds = numericIds(fresh);
-            if (loadedIds.length > 0 && freshIds.length > 0 && Math.max(...freshIds) > Math.min(...loadedIds)) {
-                console.warn("Trang lịch sử cũ hơn lại chứa tin mới hơn: server không trả trang 1 là tin mới nhất, bỏ qua.");
-                fresh = [];
-                hasMore = false;
+            if (loadedIds.length > 0 && freshIds.length > 0) {
+                const loadedMin = Math.min(...loadedIds);
+                const loadedMax = Math.max(...loadedIds);
+                const freshMin = Math.min(...freshIds);
+                const freshMax = Math.max(...freshIds);
+                if (freshMin > loadedMax) {
+                    console.warn("Trang lịch sử cũ hơn chỉ chứa tin mới hơn: server không trả trang 1 là tin mới nhất, bỏ qua.",
+                        { key, page: page - 1, loadedMin, loadedMax, freshMin, freshMax });
+                    fresh = [];
+                    hasMore = false;
+                } else if (freshMax > loadedMin) {
+                    console.info("Trang lịch sử cũ có id đan xen với tin đang hiển thị, vẫn nối vào.",
+                        { key, page: page - 1, loadedMin, loadedMax, freshMin, freshMax });
+                }
             }
 
             if (isStale()) return;
@@ -481,8 +511,7 @@ function ChatPanel() {
                 prependAnchorRef.current = {
                     chat: key,
                     height: box.scrollHeight,
-                    top: box.scrollTop,
-                    expectLength: (store.getState().chat.messagesByChat[key]?.length ?? 0) + fresh.length
+                    top: box.scrollTop
                 };
             }
             dispatch(finishLoadOlder({ key, gen, fromPage, messages: fresh, nextPage: page, hasMore }));
@@ -495,15 +524,14 @@ function ChatPanel() {
     };
 
     const handleMessagesScroll = (event: UIEvent<HTMLElement>) => {
-        if (event.currentTarget.scrollTop < 120) loadOlderMessages();
+        const box = event.currentTarget;
+        nearBottomRef.current = box.scrollHeight - box.scrollTop - box.clientHeight < 150;
+        if (box.scrollTop < 120) loadOlderMessages();
     };
 
     const handleMediaLoad = () => {
-        const end = messagesEndRef.current;
-        const box = end?.parentElement;
-        if (!end || !box) return;
-        if (box.scrollHeight - box.scrollTop - box.clientHeight < 600) {
-            end.scrollIntoView({behavior: "auto", block: "end"});
+        if (nearBottomRef.current) {
+            messagesEndRef.current?.scrollIntoView({behavior: "auto", block: "end"});
         }
     };
 
@@ -671,11 +699,11 @@ function ChatPanel() {
                     }
                 }>
                 <div className="zego-call-dragbar" onPointerDown={handleVideoDragStart} onPointerMove={handleVideoDragMove}
-                    onPointerUp={handleVideoDragEnd} onPointerCancel={handleVideoDragEnd}>
+                     onPointerUp={handleVideoDragEnd} onPointerCancel={handleVideoDragEnd}>
                     <span>Cuộc gọi video</span>
                     <div className="zego-call-window-actions" onPointerDown={(event) => event.stopPropagation()}>
                         <button type="button" title={isVideoCallMaximized ? "Thu nhỏ cửa sổ" : "Phóng to toàn màn hình"}
-                            onClick={() => {setIsVideoCallMaximized(prev => !prev);}}>
+                                onClick={() => {setIsVideoCallMaximized(prev => !prev);}}>
                             <i className={`fa-solid ${isVideoCallMaximized ? "fa-window-restore" : "fa-expand"}`}/>
                         </button>
                     </div>
@@ -696,20 +724,20 @@ function ChatPanel() {
                     <p>{t("noMes")}</p>
                 ) : (
                     <>
-                    {paging?.hasMore && (
-                        <div className="load-older">
-                            {paging.loadingOlder ? (
-                                <>
-                                    <span className="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                    {t("loadingOlder")}
-                                </>
-                            ) : (
-                                <button type="button" className="btn btn-sm btn-link" onClick={loadOlderMessages}>
-                                    {t("loadOlder")}
-                                </button>
-                            )}
-                        </div>
-                    )}
+                        {paging?.hasMore && (
+                            <div className="load-older">
+                                {paging.loadingOlder ? (
+                                    <>
+                                        <span className="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                        {t("loadingOlder")}
+                                    </>
+                                ) : (
+                                    <button type="button" className="btn btn-sm btn-link" onClick={loadOlderMessages}>
+                                        {t("loadOlder")}
+                                    </button>
+                                )}
+                            </div>
+                        )}
                         {messages.map((message, index) => {
                             const isReply = message.content.startsWith("↪ ");
                             const separatorIndex = message.content.lastIndexOf("\n\n");
@@ -718,8 +746,8 @@ function ChatPanel() {
                             const colonIndex = quotedContent.indexOf(":");
 
                             return (
-                                <div key={`${index}-${message.id ?? ""}`}
-                                    className={`message-row ${message.sender === username ? "message-mine" : "message-theirs"}`}>
+                                <div key={messageKeys[index]}
+                                     className={`message-row ${message.sender === username ? "message-mine" : "message-theirs"}`}>
                                     {quotedContent && (
                                         <div className="message-reply-quote">
                                             <strong>{quotedContent.substring(0, colonIndex)}</strong>
@@ -787,14 +815,14 @@ function ChatPanel() {
             )}
             {showAttachmentDialog && (
                 <div className="attachment-dialog-overlay" onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) {
-                            setShowAttachmentDialog(false);
-                        }
-                    }}>
+                    if (event.target === event.currentTarget) {
+                        setShowAttachmentDialog(false);
+                    }
+                }}>
                     <div className="attachment-dialog" role="dialog" aria-label="Tiện ích tin nhắn">
                         <button type="button" className="attachment-dialog-item" onClick={handleOpenFileDialog}
-                            disabled={sending || uploadingName !== null || !isSupabaseConfigured}
-                            title={!isSupabaseConfigured ? t("errSupabaseNotConfigured") : ""}>
+                                disabled={sending || uploadingName !== null || !isSupabaseConfigured}
+                                title={!isSupabaseConfigured ? t("errSupabaseNotConfigured") : ""}>
                             <span className="attachment-dialog-icon file-icon">
                                 {uploadingName !== null ? (
                                     <span className="spinner-border spinner-border-sm" aria-hidden="true"></span>
@@ -842,8 +870,8 @@ function ChatPanel() {
                             <div className="voice-language">
                                 <label htmlFor="voice-language">{t("language")}</label>
                                 <select id="voice-language" className="form-select" value={voiceLanguage}
-                                    onChange={(event) => setVoiceLanguage(event.target.value)}
-                                    disabled={isRecording}>
+                                        onChange={(event) => setVoiceLanguage(event.target.value)}
+                                        disabled={isRecording}>
                                     <option value="vi-VN">{t("vietnamese")}</option>
                                     <option value="en-US">{t("english")}</option>
                                 </select>

@@ -79,6 +79,16 @@ export function parseFileMessage(content: string): FileMessageInfo | null {
     }
 }
 
+export function buildDownloadUrl(url: string, fileName: string): string {
+    try {
+        const parsed = new URL(url);
+        parsed.searchParams.set("download", fileName);
+        return parsed.toString();
+    } catch {
+        return url;
+    }
+}
+
 export function isPreviewableImage(mime: string): boolean {
     return PREVIEWABLE_IMAGE_TYPES.has(mime.toLowerCase());
 }
