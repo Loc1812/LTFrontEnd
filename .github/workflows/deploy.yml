@@ -38,6 +38,11 @@ jobs:
         run: npm run build
         env:
           VITE_WS_URL: ${{ vars.VITE_WS_URL }}
+          VITE_ZEGO_APP_ID: ${{ vars.VITE_ZEGO_APP_ID }}
+          VITE_ZEGO_SERVER_SECRET: ${{ vars.VITE_ZEGO_SERVER_SECRET }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_BUCKET: ${{ vars.VITE_SUPABASE_BUCKET }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
