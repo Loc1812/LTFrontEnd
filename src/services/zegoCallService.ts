@@ -4,10 +4,11 @@ import { ZegoUIKitPrebuilt } from "@zegocloud/zego-uikit-prebuilt";
 export interface ZegoCallHandlers {
     onIncomingCallReceived?: (callerName: string) => void;
     onOutgoingCallAccepted?: (calleeName: string) => void;
-    onCallInvitationEnded?: (reason: string) => void;
+    onCallInvitationEnded?: (reason: string, peerUserID: string | null, isCallInitiator: boolean) => void;
     onCallEnded?: (peerUserID: string) => void;
 }
 class ZegoCallService {
+    private isCallInitiator = false;
     private instance: ZegoUIKitPrebuilt | null = null;
     private currentUserID: string | null = null;
     private peerUserID: string | null = null;
@@ -56,6 +57,7 @@ class ZegoCallService {
             endCallWhenInitiatorLeave: true,
             onIncomingCallReceived: (_callID, caller) => {
                 this.peerUserID = caller.userID;
+                this.isCallInitiator = false;
                 this.hasJoinedCall = false;
                 this.hasReportedCallEnd = false;
                 handlers.onIncomingCallReceived?.(
@@ -69,7 +71,7 @@ class ZegoCallService {
                 );
             },
             onCallInvitationEnded: (reason) => {
-                handlers.onCallInvitationEnded?.(reason);
+                handlers.onCallInvitationEnded?.(String(reason), this.peerUserID, this.isCallInitiator);
             },
             onSetRoomConfigBeforeJoining: () => ({
                 container: getCallContainer(),
@@ -118,6 +120,7 @@ class ZegoCallService {
             throw new Error("Bạn không thể gọi video cho chính mình.");
         }
         this.peerUserID = targetUserID;
+        this.isCallInitiator = true;
         this.hasJoinedCall = false;
         this.hasReportedCallEnd = false;
 
@@ -149,6 +152,7 @@ class ZegoCallService {
         this.instance?.destroy();
         this.instance = null;
         this.currentUserID = null;
+        this.isCallInitiator = false;
         this.peerUserID = null;
         this.hasJoinedCall = false;
         this.hasReportedCallEnd = false;

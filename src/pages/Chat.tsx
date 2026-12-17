@@ -16,6 +16,9 @@ function Chat() {
     const username = useSelector(
         (state: RootState) => state.auth.username
     );
+    const currentChat = useSelector(
+        (state: RootState) => state.chat.currentChat
+    );
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const handleLogout = async () => {
@@ -37,7 +40,7 @@ function Chat() {
         }
     };
     return (
-        <div className="chat-layout">
+        <div className={`chat-layout${currentChat ? " has-active-chat" : ""}`}>
             <ConversationSidebar
                 username={username}
                 loading={loading}
