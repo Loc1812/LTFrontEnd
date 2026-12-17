@@ -23,7 +23,10 @@ body, button, input, select, textarea {
   border-radius: 50%;
   background: var(--app-hover-bg);
 }
-@media (max-width: 410px) {
+@media (max-width: 480px) {
+  .chat-layout{
+    width: 410px;
+  }
   .chat-main {
     display: none !important;
   }
