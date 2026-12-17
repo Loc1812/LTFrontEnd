@@ -8,6 +8,7 @@ import {
     finishLoadOlder,
     HISTORY_PAGE_SIZE,
     setLoadingOlder,
+    setCurrentChat,
     upsertConversation,
     type ChatKind,
     type ChatMessage
@@ -117,7 +118,7 @@ function ChatPanel() {
     const nearBottomRef = useRef(true);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const handleSelectEmoji = (emojiData: EmojiClickData) => setMessageInput(prev => prev + emojiData.emoji);
-
+    const handleBackChat = () => {dispatch(setCurrentChat(null));};
     useLayoutEffect(() => {
         const chatId = currentChat ? chatKey(currentChatType, currentChat) : null;
         const box = messagesBoxRef.current;
@@ -227,12 +228,57 @@ function ChatPanel() {
                         );
                     }
                 },
-                onCallInvitationEnded: (reason) => {
+                onCallInvitationEnded: (reason, peerUserID, isCallInitiator) => {
                     if (!active) return;
                     setIsVideoCallVisible(false);
-                    setVideoCallStatus(
-                        `Cuộc gọi đã kết thúc (${reason})`
-                    );
+                    if (reason === "Declined" && isCallInitiator && peerUserID) {
+                        const now = new Date();
+                        const dateTime = now.toLocaleString("vi-VN", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                            hour12: false
+                        });
+                        const content = `Cuộc gọi bị từ chối (${dateTime})`;
+                        if (!websocketService.isConnected()) {
+                            setVideoCallError(
+                                "Cuộc gọi bị từ chối nhưng không thể gửi thông báo vì WebSocket mất kết nối."
+                            );
+                            return;
+                        }
+                        try {
+                            chatService.sendPeopleMessage(peerUserID, content);
+                            dispatch(appendChatMessage({
+                                key: chatKey("people", peerUserID),
+                                message: {
+                                    id: `call-rejected-${Date.now()}`,
+                                    sender: username,
+                                    receiver: peerUserID,
+                                    content,
+                                    time: now.toLocaleTimeString("vi-VN", {
+                                        hour: "2-digit",
+                                        minute: "2-digit"
+                                    }),
+                                    type: 0
+                                }
+                            }));
+                            dispatch(upsertConversation({
+                                id: `people-${peerUserID}`,
+                                name: peerUserID,
+                                type: "people",
+                                lastMessageAt: now.toISOString()
+                            }));
+                            setVideoCallStatus("Cuộc gọi bị từ chối");
+                        } catch (error) {
+                            console.error("Lỗi gửi thông báo từ chối cuộc gọi:", error);
+                            setVideoCallError(
+                                "Không thể gửi thông báo từ chối cuộc gọi."
+                            );
+                        }
+                    }
                 }
             }
         )
@@ -655,23 +701,24 @@ function ChatPanel() {
         <main className="chat-main">
             <header className="chat-header">
                 <div>
-                    <h3>{currentChat || t("nonSelect")}</h3>
+                    <div className="out-chat" onClick={handleBackChat} role="button" tabIndex={0}>
+                        <i className="fa-solid fa-arrow-left"></i>
+                    </div>
+                    <div>
+                        <h3>{currentChat || t("nonSelect")}</h3>
 
-                    {currentChat && (
-                        <span className={`online-status ${
-                            isOnline === true
-                                ? "online"
-                                : isOnline === false
-                                    ? "offline"
-                                    : ""
-                        }`}>
+                        {currentChat && (
+                            <span className={`online-status ${
+                                isOnline === true ? "online" : isOnline === false ? "offline" : ""
+                            }`}>
                             {isOnline === true
                                 ? t("online")
                                 : isOnline === false
                                     ? "● " + t("offline")
                                     : "● " + t("unknownStatus")}
                         </span>
-                    )}
+                        )}
+                    </div>
                 </div>
                 <div className="videoCall-container">
                     {currentChat && currentChatType === "people" && (

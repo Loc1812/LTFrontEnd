@@ -8,6 +8,59 @@
 body, button, input, select, textarea {
   font-family: inherit;
 }
+.chat-header > div:first-child{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.chat-header > div:first-child .out-chat{
+  display: none;
+}
+.chat-header > div:first-child .out-chat i{
+  color: var(--primary);
+}
+.chat-header > div:first-child .out-chat:hover{
+  border-radius: 50%;
+  background: var(--app-hover-bg);
+}
+@media (max-width: 410px) {
+  .chat-main {
+    display: none !important;
+  }
+
+  .chat-header > div:first-child .out-chat {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--app-text);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  .chat-layout.has-active-chat .chat-sidebar {
+    width: 100%;
+    border-right: 0;
+  }
+
+  .chat-layout.has-active-chat .chat-sidebar {
+    display: none !important;
+  }
+
+  .chat-layout.has-active-chat .chat-main {
+    display: flex !important;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+  .chat-main .chat-header{
+    padding: 5px !important;
+  }
+}
 
 .chat-layout {
   position: relative;
