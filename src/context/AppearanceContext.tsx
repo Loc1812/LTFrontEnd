@@ -1,6 +1,6 @@
 import {createContext, useContext, useEffect, useState, type ReactNode} from "react";
-export type FontSize = "12px" | "14px" | "16px" | "18px" | "20px";
-export type FontFamily = | "Arial" | "Roboto" | "Times New Roman" | "Georgia";
+export type FontSize = "12px" | "16px" | "20px";
+export type FontFamily = | "Arial" | "Times New Roman" | "Georgia";
 interface AppearanceContextType {
     fontSize: FontSize;
     fontFamily: FontFamily;
@@ -13,8 +13,11 @@ const AppearanceContext = createContext<AppearanceContextType | undefined>(
     undefined
 );
 
-const DEFAULT_SIZE: FontSize = "14px";
+const DEFAULT_SIZE: FontSize = "16px";
 const DEFAULT_FONT: FontFamily = "Arial";
+
+const VALID_SIZES: FontSize[] = ["12px", "16px", "20px"];
+const VALID_FONTS: FontFamily[] = ["Arial", "Times New Roman", "Georgia"];
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
     const [fontSize, setFontSize] = useState<FontSize>(() => {
@@ -43,7 +46,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 
         document.documentElement.style.setProperty(
             "--app-font-family",
-            fontFamily
+            `"${fontFamily}"`
         );
 
         localStorage.setItem(

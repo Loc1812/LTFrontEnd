@@ -133,7 +133,14 @@ const resources = {
             errWsInvalidMessage: "Định dạng tin nhắn WebSocket không hợp lệ.",
             errWsConnectionFailed: "Kết nối WebSocket thất bại.",
             errWsClosedBeforeConnect: "WebSocket đã đóng trước khi kết nối thành công.",
-            errWsNotConnectedYet: "WebSocket chưa được kết nối."
+            errWsNotConnectedYet: "WebSocket chưa được kết nối.",
+            fontSize: "Cỡ chữ",
+            changeFontSize: "Thay đổi kích thước chữ trong toàn bộ ứng dụng",
+            small: "Nhỏ",
+            medium: "Vừa",
+            large: "To",
+            fontFamily: "Kiểu chữ",
+            changeFontFamily: "Thay đổi phông chữ trong toàn bộ ứng dụng",
         }
     },
     en: {
@@ -267,8 +274,14 @@ const resources = {
             errWsInvalidMessage: "Invalid WebSocket message format.",
             errWsConnectionFailed: "WebSocket connection failed.",
             errWsClosedBeforeConnect: "WebSocket closed before the connection was established.",
-            errWsNotConnectedYet: "WebSocket is not connected."
-
+            errWsNotConnectedYet: "WebSocket is not connected.",
+            fontSize: "Font size",
+            changeFontSize: "Change font size throughout the application",
+            small: "Small",
+            medium: "Medium",
+            large: "Large",
+            fontFamily: "Font family",
+            changeFontFamily: "Change font throughout the application",
         }
     }
 };

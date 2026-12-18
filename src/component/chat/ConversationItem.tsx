@@ -9,7 +9,6 @@ export interface Conversation {
 
 interface ConversationItemProps {
     conversation: Conversation;
-    onLeaveRoom?: (roomName: string) => void;
 }
 
 function formatDate(value: string): string {
@@ -19,7 +18,7 @@ function formatDate(value: string): string {
         : date.toLocaleDateString("vi-VN", {day: "2-digit", month: "2-digit", year: "numeric"});
 }
 
-function ConversationItem({conversation, onLeaveRoom }: ConversationItemProps) {
+function ConversationItem({conversation}: ConversationItemProps) {
     const isRoom = conversation.type === "room";
 
     return (
@@ -35,14 +34,6 @@ function ConversationItem({conversation, onLeaveRoom }: ConversationItemProps) {
             <span className="small text-secondary text-nowrap">
                 {formatDate(conversation.lastMessageAt)}
             </span>
-
-            {isRoom && onLeaveRoom && (
-                <button type="button" className="btn btn-sm btn-outline-danger" title="Rời phòng" aria-label={`Rời phòng ${conversation.name}`}
-                    onClick={(event) => {event.stopPropagation();
-                        onLeaveRoom(conversation.name);}}>
-                    <i className="fa-solid fa-right-from-bracket"></i>
-                </button>
-            )}
         </div>
     );
 }
