@@ -16,9 +16,6 @@ const AppearanceContext = createContext<AppearanceContextType | undefined>(
 const DEFAULT_SIZE: FontSize = "16px";
 const DEFAULT_FONT: FontFamily = "Arial";
 
-const VALID_SIZES: FontSize[] = ["12px", "16px", "20px"];
-const VALID_FONTS: FontFamily[] = ["Arial", "Times New Roman", "Georgia"];
-
 export function AppearanceProvider({ children }: { children: ReactNode }) {
     const [fontSize, setFontSize] = useState<FontSize>(() => {
         try {
