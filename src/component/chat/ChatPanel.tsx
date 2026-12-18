@@ -10,6 +10,7 @@ import {
     setLoadingOlder,
     setCurrentChat,
     upsertConversation,
+    removeConversation,
     type ChatKind,
     type ChatMessage
 } from "../../store/slice/ChatSlice";
@@ -89,6 +90,7 @@ function ChatPanel() {
     const [uploadingName, setUploadingName] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [error, setError] = useState("");
+    const [leavingRoom, setLeavingRoom] = useState(false);
     const [isOnline, setIsOnline] = useState<boolean | null>(null);
     const [videoCallReady, setVideoCallReady] = useState(false);
     const [videoCallError, setVideoCallError] = useState("");
@@ -119,6 +121,39 @@ function ChatPanel() {
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const handleSelectEmoji = (emojiData: EmojiClickData) => setMessageInput(prev => prev + emojiData.emoji);
     const handleBackChat = () => {dispatch(setCurrentChat(null));};
+
+    const handleLeaveRoom = async () => {
+        if (!currentChat || currentChatType !== "room" || leavingRoom) return;
+        const roomName = currentChat;
+        const confirmed = window.confirm(
+            `Bạn có chắc chắn muốn rời phòng "${roomName}" không?`
+        );
+
+        if (!confirmed) return;
+
+        if (!websocketService.isConnected()) {
+            setError("Mất kết nối WebSocket, không thể rời phòng.");
+            return;
+        }
+
+        setLeavingRoom(true);
+        setError("");
+
+        try {
+            await chatService.leaveRoom(roomName);
+            dispatch(removeConversation({
+                type: "room",
+                name: roomName
+            }));
+
+            dispatch(setCurrentChat(null));
+        } catch (err) {
+            setError("Không thể rời phòng. Chủ phòng không được phép rời phòng");
+        } finally {
+            setLeavingRoom(false);
+        }
+    };
+
     useLayoutEffect(() => {
         const chatId = currentChat ? chatKey(currentChatType, currentChat) : null;
         const box = messagesBoxRef.current;
@@ -726,6 +761,12 @@ function ChatPanel() {
                                 disabled={!videoCallReady} title={videoCallReady ? `Gọi video cho ${currentChat}` : "Đang kết nối dịch vụ Video Call"}
                                 aria-label={`Gọi video cho ${currentChat}`}>
                             <i className="fa-solid fa-video" aria-hidden="true"></i>
+                        </button>
+                    )}
+
+                    {currentChat && currentChatType === "room" && (
+                        <button type="button" className="btn btn-outline-danger" onClick={handleLeaveRoom} disabled={leavingRoom} title="Rời phòng">
+                            <i className="fa-solid fa-right-from-bracket me-1"></i>
                         </button>
                     )}
                 </div>

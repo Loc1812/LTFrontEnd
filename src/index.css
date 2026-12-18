@@ -6,6 +6,9 @@
     --primary-hover: #dceaff;
     --primary-border: #b8d2ff;
 
+    --app-font-size: 16px;
+    --app-font-family: "Arial";
+
     --app-bg: #f5f7fa;
     --app-text: #212529;
     --app-text-secondary: #6c757d;
@@ -72,7 +75,8 @@ body,
 body {
     background: var(--app-bg);
     color: var(--app-text);
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: var(--app-font-family, Arial), sans-serif;
+    font-size: var(--app-font-size, 16px);
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 

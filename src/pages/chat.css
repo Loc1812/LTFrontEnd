@@ -72,7 +72,8 @@ body, button, input, select, textarea {
   min-height: 0;
   color: var(--app-text);
   background: var(--app-bg);
-  font-size: 14px;
+  font-size: var(--app-font-size, 16px);
+  font-family: var(--app-font-family, Arial);
   letter-spacing: 0;
   color-scheme: inherit;
 }
@@ -230,14 +231,14 @@ body, button, input, select, textarea {
 .chat-header h3 {
   margin: 0;
   color: var(--app-text);
-  font-size: 16px;
+  font-size: 1em;
 }
 
 .chat-header span {
   display: block;
   margin-top: 5px;
   color: var(--app-text-secondary);
-  font-size: 12px;
+  font-size: 0.75em;
 }
 
 .chat-header-actions {
@@ -393,7 +394,7 @@ body, button, input, select, textarea {
 }
 .message-time {
   margin-top: 5px;
-  font-size: 10px;
+  font-size: 0.6em;
   opacity: 0.7;
   text-align: right;
 }
@@ -403,14 +404,14 @@ body, button, input, select, textarea {
   color: #c0392b;
   background: rgba(192, 57, 43, 0.1);
   border-radius: 7px;
-  font-size: 12px;
+  font-size: 0.75em;
 }
 
 .online-status {
   display: block;
   margin-top: 5px;
   color: #999;
-  font-size: 12px;
+  font-size: 0.75em;
 }
 
 .online-status.online { color: #22a06b; }
@@ -559,7 +560,7 @@ body, button, input, select, textarea {
   border: 1px solid var(--app-border);
   border-radius: 10px;
   box-shadow: var(--app-shadow);
-  font-size: 16px;
+  font-size: 1em;
 }
 
 .loading_spinner {
@@ -691,7 +692,7 @@ body, button, input, select, textarea {
 .voice-dialog-header h4 {
   margin: 0;
   color: var(--app-text);
-  font-size: 19px;
+  font-size: 1.15em;
   font-weight: 600;
 }
 
@@ -747,14 +748,14 @@ body, button, input, select, textarea {
 .voice-dialog-body h5 {
   margin: 0;
   color: var(--app-text);
-  font-size: 19px;
+  font-size: 1.15em;
   font-weight: 600;
 }
 
 .voice-dialog-body p {
   margin: 0;
   color: var(--app-text-secondary);
-  font-size: 13px;
+  font-size: 0.8em;
 }
 
 .voice-dialog-footer {
@@ -799,7 +800,7 @@ body, button, input, select, textarea {
 
 .voice-language label {
   color: var(--app-text);
-  font-size: 13px;
+  font-size: 0.8em;
   font-weight: 500;
 }
 
@@ -824,7 +825,7 @@ body, button, input, select, textarea {
   background: var(--app-input-bg);
   border: 1px solid var(--app-border);
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 0.8em;
   line-height: 1.6;
   text-align: left;
   white-space: pre-wrap;
@@ -848,7 +849,7 @@ body, button, input, select, textarea {
   background: var(--app-panel-bg);
   border: 1px solid var(--app-border);
   border-radius: 7px;
-  font-size: 13px;
+  font-size: 0.8em;
   text-align: left;
 }
 .voice-dialog-footer .voice-start-button,
@@ -861,7 +862,7 @@ body, button, input, select, textarea {
   background: #3978e8;
   border: 1px solid #3978e8;
   border-radius: 9px;
-  font-size: 14px;
+  font-size: 0.8em;
   font-weight: 500;
   transition: background 0.2s ease, transform 0.15s ease;
 }
@@ -1010,7 +1011,7 @@ body, button, input, select, textarea {
   z-index: 10000;
   padding: 9px 15px;
   color: var(--app-text-secondary);
-  font-size: 13px;
+  font-size: 0.8em;
   background: var(--app-panel-bg);
   border: 1px solid var(--app-border);
   border-radius: 7px;
@@ -1050,7 +1051,7 @@ body, button, input, select, textarea {
   background: var(--primary-soft);
   border-radius: 7px;
   padding: 9px;
-  font-size: 12px;
+  font-size: 0.75em;
 }
 
 .file-card {
@@ -1107,7 +1108,7 @@ a.file-card:hover {
 }
 
 .file-card-sub {
-  font-size: 12px;
+  font-size: 0.75em;
   opacity: 0.75;
 }
 
@@ -1141,7 +1142,7 @@ a.file-card:hover {
   background: transparent;
   border: none;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 0.6em;
   opacity: 0.65;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1174,7 +1175,7 @@ a.file-card:hover {
   display: block;
   margin-bottom: 4px;
   color: var(--primary-strong);
-  font-size: 12px;
+  font-size: 0.75em;
   font-weight: 600;
 }
 
@@ -1182,7 +1183,7 @@ a.file-card:hover {
   margin: 0;
   overflow: hidden;
   color: var(--app-text-secondary);
-  font-size: 13px;
+  font-size: 0.8em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1228,7 +1229,7 @@ a.file-card:hover {
   justify-content: center;
   gap: 8px;
   min-height: 28px;
-  font-size: 13px;
+  font-size: 0.8em;
   color: var(--app-text);
   opacity: 0.85;
 }
@@ -1251,14 +1252,14 @@ a.file-card:hover {
 
 .message-reply-quote strong {
   display: block;
-  font-size: 12px;
+  font-size: 0.75em;
   color: #6b7280;
   margin-bottom: 3px;
 }
 
 .message-reply-quote p {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8em;
   overflow-wrap: anywhere;
 }
 
