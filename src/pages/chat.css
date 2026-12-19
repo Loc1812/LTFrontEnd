@@ -1302,3 +1302,10 @@ a.file-card:hover {
 .message-input-area:has(> .EmojiPickerReact) .message-input-form button[aria-label="Mở Emoji"] {
   background: var(--app-hover-bg);
 }
+
+.message-sender-name {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: #0d6efd;
+}

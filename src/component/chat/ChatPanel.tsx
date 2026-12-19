@@ -845,9 +845,14 @@ function ChatPanel() {
                                     )}
 
                                     <div className="message-bubble">
-                                        <div className="message-content">
-                                            {renderMessageContent(mainContent)}
-                                        </div>
+                                        {currentChatType === "room" && message.sender !== username && (
+                                            <div className="message-sender-name">
+                                                {message.sender}
+                                            </div>
+                                        )}
+                                            <div className="message-content">
+                                                {renderMessageContent(mainContent)}
+                                            </div>
 
                                         {message.time && (
                                             <div className="message-time">{message.time}</div>
